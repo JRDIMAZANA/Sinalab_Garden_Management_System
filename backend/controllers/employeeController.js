@@ -95,3 +95,33 @@ export const deleteEmployee = async (req, res) => {
         });
     }
 };
+
+
+
+// Record employee attendance
+export const recordAttendance = async (req, res) => {
+    try {
+        const { Employee_ID } = req.body;
+
+        if (!Employee_ID) {
+            return res.status(400).json({
+                error: "Employee ID is required."
+            });
+        }
+
+        const result = await employeeService.recordAttendance(Employee_ID);
+
+        return res.status(201).json({
+            success: true,
+            message: "Attendance successfully recorded!",
+            data: result
+        });
+
+    } catch (e) {
+        console.log(e);
+
+        return res.status(e.statusCode || 500).json({
+            error: e.message
+        });
+    }
+};

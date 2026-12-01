@@ -1,12 +1,11 @@
 
 import { useState, useEffect } from "react";
 
-const MainContainer = ({ data, onLogout, onQrRegistration }) => {
+const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
 
   const [time, setTime] = useState(new Date());
   const [date, setDate] = useState("");
   const [employee, setEmployee] = useState("");
-  
 
   // REAL-TIME CLOCK
   useEffect(() => {
@@ -17,21 +16,41 @@ const MainContainer = ({ data, onLogout, onQrRegistration }) => {
     return () => clearInterval(timer);
   }, []);
 
-
-  //Filter
-
+  // FILTER ATTENDANCE RECORDS
   const filteredData = data.filter((employees) => {
 
-  const matchesDate =
-    !date || employees.Date === date;
+    const matchesDate =
+      !date || employees.Date === date;
 
-  const matchesEmployee =
-    !employee || String(employees.Employee_ID) === employee;
+    const matchesEmployee =
+      !employee || String(employees.Employee_ID) === employee;
 
-  return matchesDate && matchesEmployee;
-});
+    return matchesDate && matchesEmployee;
+  });
 
+  // SORT: MOST RECENT RECORD FIRST
+  const sortedData = [...filteredData].sort((a, b) => {
+    const dateA = new Date(`${a.Date}T${a.TimeIn}`);
+    const dateB = new Date(`${b.Date}T${b.TimeIn}`);
 
+    return dateB - dateA;
+  });
+
+  // GROUP RECORDS BY DATE
+  const groupedData = {};
+
+  sortedData.forEach((employees) => {
+    if (!groupedData[employees.Date]) {
+      groupedData[employees.Date] = [];
+    }
+
+    groupedData[employees.Date].push(employees);
+  });
+
+  // SORT DATES: NEWEST DATE FIRST
+  const sortedDates = Object.keys(groupedData).sort((a, b) => {
+    return b.localeCompare(a);
+  });
 
   return (
     <>
@@ -58,10 +77,14 @@ const MainContainer = ({ data, onLogout, onQrRegistration }) => {
             value={employee}
             onChange={(e) => setEmployee(e.target.value)}
           >
-
             <option value="">Select Employee</option>
 
-            {data.map((employees) => (
+            {[...new Map(
+              data.map((employees) => [
+                employees.Employee_ID,
+                employees
+              ])
+            ).values()].map((employees) => (
               <option
                 key={employees.Employee_ID}
                 value={employees.Employee_ID}
@@ -71,7 +94,6 @@ const MainContainer = ({ data, onLogout, onQrRegistration }) => {
             ))}
 
           </select>
-
         </div>
 
         {/* REAL-TIME CLOCK */}
@@ -81,47 +103,80 @@ const MainContainer = ({ data, onLogout, onQrRegistration }) => {
 
       </article>
 
-      {/* ATTENDANCE TABLE */}
-      <table id="MainTable">
+      {/* ATTENDANCE TABLES SEPARATED BY DATE */}
+      {sortedDates.length > 0 ? (
 
-        <thead>
-          <tr>
-            <th>Employee_ID</th>
-            <th>Employee_Name</th>
-            <th>TimeIn</th>
-            <th>Date</th>
-          </tr>
-        </thead>
+        sortedDates.map((attendanceDate) => (
 
-        <tbody>
-        {filteredData.length > 0 ? (
-          filteredData.map((employees) => (
-          <tr key={employees.Employee_ID}>
-            <td>{employees.Employee_ID}</td>
-            <td>{employees.Employee_Name}</td>
-            <td>{employees.TimeIn}</td>
-            <td>{employees.Date}</td>
-          </tr>))
+          <section key={attendanceDate}>
+
+            <h2>
+              Attendance Date:{" "}
+              {new Date(attendanceDate + "T00:00:00").toLocaleDateString(
+                "en-US",
+                {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric"
+                }
+              )}
+            </h2>
+
+            <table id="MainTable">
+
+              <thead>
+                <tr>
+                  <th>Employee_ID</th>
+                  <th>Employee_Name</th>
+                  <th>TimeIn</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {groupedData[attendanceDate].map((employees, index) => (
+
+                  <tr
+                    key={`${employees.Employee_ID}-${employees.Date}-${employees.TimeIn}-${index}`}
+                  >
+                    <td>{employees.Employee_ID}</td>
+                    <td>{employees.Employee_Name}</td>
+                    <td>{employees.TimeIn}</td>
+                    <td>{employees.Date}</td>
+                  </tr>
+
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </section>
+
+        ))
+
       ) : (
-          <tr>
-            <td colSpan="4">No employee records available.</td>
-          </tr>
-  )}
-</tbody>
 
-      </table>
+        <p>No employee records available.</p>
+
+      )}
 
       {/* BUTTONS */}
       <div className="button_container">
-        <button>Qr Scan</button>
+
+        <button onClick={onQrScan}>
+          Qr Scan
+        </button>
 
         <button onClick={onQrRegistration}>
-        Qr Registration
+          Qr Registration
         </button>
 
         <button onClick={onLogout}>
-        Logout
+          Logout
         </button>
+
       </div>
 
     </>

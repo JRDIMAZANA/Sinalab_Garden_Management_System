@@ -1,6 +1,7 @@
 import * as employeeController from '../controllers/employeeController.js';
 import express from 'express';
 
+
 const employeeRoutes = express.Router();
 
 // READ
@@ -14,5 +15,8 @@ employeeRoutes.put('/:id', employeeController.editEmployee);
 
 // DELETE
 employeeRoutes.delete('/:id', employeeController.deleteEmployee);
+
+//SCANNING
+employeeRoutes.post('/scan', employeeController.recordAttendance);
 
 export default employeeRoutes;
