@@ -12,7 +12,4 @@ cashierRoutes.post("/cart", cashierController.addCartItem);
 cashierRoutes.put("/cart", cashierController.updateCartItem);
 cashierRoutes.delete("/cart/:id", cashierController.deleteCartItem);
 
-// Checkout
-cashierRoutes.post("/checkout", cashierController.checkout);
-
 export default cashierRoutes;
