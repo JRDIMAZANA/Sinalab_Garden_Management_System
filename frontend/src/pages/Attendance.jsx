@@ -1,8 +1,8 @@
 import { useState, useEffect} from 'react';
-import MainContainer from "../components/AttendanceContainer";
+import MainContainer from "../components/MainContainer";
 import Login from "../components/LoginContainer";
 import QRRegistrationContainer from "../components/QRRegistrationContainer";
-import "../styleAttendance.css";
+import '../styleAttendance.css';
 const Main = () => {
 
     const [data, setData] = useState([]);
