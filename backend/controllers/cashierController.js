@@ -57,12 +57,3 @@ export const deleteCartItem = async (req, res) => {
     sendError(res, error, "Failed to remove item from cart");
   }
 };
-
-export const checkout = async (req, res) => {
-  try {
-    const result = await cashierServices.checkout(req.body);
-    res.status(201).json(result);
-  } catch (error) {
-    sendError(res, error, "Failed to place order");
-  }
-};
