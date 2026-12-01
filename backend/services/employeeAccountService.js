@@ -2,12 +2,12 @@
 import * as employeeAccountModel from '../models/employeeAccountModel.js';
 import ValidationError from '../utils/ValidationError.js';
 
-// Fetch all employee accounts
+
 export const fetchAllAccounts = async () => {
     return await employeeAccountModel.fetchAllAccounts();
 };
 
-// Register employee
+
 
 export const createAccount = async (employee) => {
     if (!employee.Employee_Name || !employee.Employee_Name.trim()) {
@@ -16,7 +16,7 @@ export const createAccount = async (employee) => {
 
     const employeeName = employee.Employee_Name.trim();
 
-    // CHECK IF EMPLOYEE NAME ALREADY EXISTS
+
     const existingEmployees = await employeeAccountModel.findAccountByName(employeeName);
 
     if (existingEmployees.length > 0) {
@@ -35,7 +35,7 @@ export const createAccount = async (employee) => {
 };
 
 
-// Delete employee account
+
 export const deleteAccount = async (Employee_ID) => {
 
     if (!Employee_ID) {

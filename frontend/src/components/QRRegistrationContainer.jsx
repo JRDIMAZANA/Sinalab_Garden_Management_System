@@ -6,36 +6,59 @@ const QRRegistrationContainer = ({ onBack }) => {
 
     const [employeeName, setEmployeeName] = useState("");
     const [employees, setEmployees] = useState([]);
+    const [message, setMessage] = useState("");
+    const [employeeToRemove, setEmployeeToRemove] = useState(null);
+
     const API_URL = "http://127.0.0.1:3000/employee-account";
 
     // GET EMPLOYEES FROM DATABASE
     const getEmployees = async () => {
         try {
             const response = await fetch(`${API_URL}/all`);
+
             if (!response.ok) {
                 throw new Error("Failed to fetch employees");
             }
+
             const data = await response.json();
             setEmployees(data);
+
         } catch (error) {
             console.log("Fetch Error:", error.message);
+            setMessage("Unable to load employees.");
         }
     };
 
     // LOAD EMPLOYEES WHEN PAGE OPENS
     useEffect(() => {
-        const fetchData = async () => {
-            await getEmployees();
+        const fetchEmployees = async () => {
+            try {
+                const response = await fetch(`${API_URL}/all`);
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch employees");
+                }
+
+                const data = await response.json();
+                setEmployees(data);
+
+            } catch (error) {
+                console.log("Fetch Error:", error.message);
+                setMessage("Unable to load employees.");
+            }
         };
-        fetchData();
+
+        fetchEmployees();
     }, []);
 
     // CREATE EMPLOYEE AND QR CODE
     const createQR = async () => {
+
         if (!employeeName.trim()) {
-            alert("Please enter an employee name!");
+            setMessage("Please enter an employee name!");
             return;
         }
+
         try {
             const response = await fetch(`${API_URL}/`, {
                 method: "POST",
@@ -46,43 +69,79 @@ const QRRegistrationContainer = ({ onBack }) => {
                     Employee_Name: employeeName
                 })
             });
+
             const result = await response.json();
+
             if (!response.ok) {
                 throw new Error(result.error || "Failed to register employee");
             }
-            alert("Employee successfully registered!");
+
             setEmployeeName("");
-            // Refresh table
+            setMessage("Employee successfully registered!");
+
             await getEmployees();
+
         } catch (error) {
-            alert(error.message);
+            setMessage(error.message);
             console.log(error);
         }
     };
 
-    // REMOVE EMPLOYEE FROM DATABASE
-    const removeEmployee = async (id) => {
-        if (!window.confirm("Are you sure you want to remove this employee?")) {
-            return;
-        }
+    // SHOW REMOVE WARNING
+    const removeEmployee = (id) => {
+        setEmployeeToRemove(id);
+        setMessage("Are you sure you want to remove this employee?");
+    };
+
+    // CONFIRM REMOVE
+    const confirmRemove = async () => {
         try {
-            const response = await fetch(`${API_URL}/${id}`, {
+            const response = await fetch(`${API_URL}/${employeeToRemove}`, {
                 method: "DELETE"
             });
+
             const result = await response.json();
+
             if (!response.ok) {
                 throw new Error(result.error || "Failed to remove employee");
             }
-            alert("Employee successfully removed!");
+
+            setEmployeeToRemove(null);
+            setMessage("Employee successfully removed!");
+
             await getEmployees();
+
         } catch (error) {
-            alert(error.message);
-            console.log(error);
+            setEmployeeToRemove(null);
+            setMessage(error.message);
         }
     };
+
+    // CLOSE POPUP
+    const closePopup = () => {
+        setMessage("");
+        setEmployeeToRemove(null);
+    };
+
     return (
         <>
             <h1 className="h1">The QR Registration</h1>
+            {message && (
+                <div className="popup-overlay">
+                    <div className="popup-box">
+                        <p>{message}</p>
+                        {employeeToRemove !== null ? (
+                            <div className="popup-buttons">
+                                <button className="button" onClick={confirmRemove} > Confirm </button>
+                                <button className="button" onClick={closePopup} > Cancel </button>
+                            </div>
+                        ) : (
+                            <button className="button" onClick={closePopup}> OK </button> )}
+                    </div>
+                </div>
+            )}
+
+
             <div id="Name_Registration">
                 <input
                     className="input"
@@ -91,13 +150,12 @@ const QRRegistrationContainer = ({ onBack }) => {
                     value={employeeName}
                     onChange={(e) => setEmployeeName(e.target.value)}
                 />
-                <button
-                    className="button"
-                    onClick={createQR}
-                >
+
+                <button className="button" onClick={createQR}>
                     Create QR Code
                 </button>
             </div>
+
             <table className="table">
                 <thead>
                     <tr>
@@ -107,6 +165,7 @@ const QRRegistrationContainer = ({ onBack }) => {
                         <th className="th">Removal Action</th>
                     </tr>
                 </thead>
+
                 <tbody>
                     {employees.map((employee) => (
                         <tr key={employee.Employee_ID}>
@@ -119,6 +178,7 @@ const QRRegistrationContainer = ({ onBack }) => {
                                     level="H"
                                 />
                             </td>
+
                             <td className="td">
                                 <button
                                     className="button"
@@ -129,6 +189,7 @@ const QRRegistrationContainer = ({ onBack }) => {
                             </td>
                         </tr>
                     ))}
+
                     {employees.length === 0 && (
                         <tr>
                             <td className="td" colSpan="4">
@@ -138,10 +199,8 @@ const QRRegistrationContainer = ({ onBack }) => {
                     )}
                 </tbody>
             </table>
-            <button
-                className="button"
-                onClick={onBack}
-            >
+
+            <button className="button" onClick={onBack}>
                 Return to Attendance Page
             </button>
         </>
