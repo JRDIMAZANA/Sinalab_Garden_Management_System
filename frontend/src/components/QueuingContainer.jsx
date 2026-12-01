@@ -1,13 +1,14 @@
-const OrderContainer = ({ data, onUpdate }) => {
+const QueuingContainer = ({ data, onUpdateClick }) => {
     return (
-    <>
+        <>
         <section id="Header">
-                <h1>Orders</h1>
-            </section>
+            <h1>Orders</h1>
+        </section>
+
         <section id="Container">
             <section id="OrderContainer">
                 <article className="title">
-                    <h1>Active</h1>
+                    <h1>Active Orders</h1>
                 </article>
                 
                 <article id="ActiveOrders">
@@ -18,7 +19,7 @@ const OrderContainer = ({ data, onUpdate }) => {
                             <p>{orderqueue.orderList}</p>
                             <p>Status: {orderqueue.status}</p>
                             
-                            <button onClick={() => onUpdate(orderqueue.orderId, orderqueue.status)}>
+                            <button onClick={() => onUpdateClick(orderqueue)}>
                                 Update
                             </button>
                         </div>
@@ -26,8 +27,9 @@ const OrderContainer = ({ data, onUpdate }) => {
                 </article>
             </section>
         </section>
-    </>
+        </>
+        
     );
 };
 
-export default OrderContainer;
+export default QueuingContainer;
