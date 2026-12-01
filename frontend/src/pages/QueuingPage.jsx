@@ -81,7 +81,7 @@ const QueuingPage = () => {
 
     return (
         <>
-            <KitchenQueueContainer data={data} onUpdateClick={handleUpdateClick} />
+            <QueuingContainer data={data} onUpdateClick={handleUpdateClick} />
 
             {}
             {modalOpen && selectedOrder && (
