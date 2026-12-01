@@ -151,7 +151,7 @@ const QRScannerContainer = ({ onBack }) => {
 
     return (
         <div style={{ textAlign: "center" }}>
-            <h1>QR Scanner</h1>
+            <h1 className="h1">QR Scanner</h1>
 
             <video
                 ref={videoRef}
@@ -173,9 +173,9 @@ const QRScannerContainer = ({ onBack }) => {
                 style={{ display: "none" }}
             />
 
-            <p>{message}</p>
+            <p className="p">{message}</p>
 
-            <button onClick={onBack}>
+            <button className="button" onClick={onBack}>
                 Return to Attendance Page
             </button>
         </div>

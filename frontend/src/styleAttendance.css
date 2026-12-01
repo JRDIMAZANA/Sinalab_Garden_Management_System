@@ -2,14 +2,10 @@
 *{
   margin: 0;
   padding: 0;
-  font-weight: normal;
-  font-size: medium;
-  font-family: 'Times New Roman', Times, serif;
-  background-color: powderblue;
 }
 
 
-h1{
+.h1{
   text-align: center;
   margin: 20px;
   padding: 20px;
@@ -21,14 +17,14 @@ h1{
 
 
 
-table{
+.table{
   width: 97%;
   margin: 20px auto;
   border-collapse: collapse;
   border: 2px solid black;
 }
 
-th{
+.th{
   padding: 10px;
   margin: 40px, auto;
   border-radius: 5px;
@@ -38,7 +34,7 @@ th{
   justify-content: center;
 }
 
-td{
+.td{
   padding: 10px;
   margin: 20px, auto;
   border-radius: 5px;
@@ -63,7 +59,7 @@ button:hover{
 
 
 
-button{
+.button{
   padding: 11px 90px;
   margin: 20px auto;
   border-radius: 5px;
@@ -72,7 +68,7 @@ button{
   display: block;
 }
 
-h2{
+.h2{
   text-align: center;
   margin: 20px;
   padding: 1px;
@@ -81,7 +77,7 @@ h2{
   background-color: lightgreen;
 }
 
-input{
+.input{
   display: block;
   padding: 10px;
   margin: 20px auto;

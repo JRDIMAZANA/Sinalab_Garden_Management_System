@@ -16,7 +16,7 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // FILTER ATTENDANCE RECORDS
+  // FILTER
   const filteredData = data.filter((employees) => {
 
     const matchesDate =
@@ -28,39 +28,16 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
     return matchesDate && matchesEmployee;
   });
 
-  // SORT: MOST RECENT RECORD FIRST
-  const sortedData = [...filteredData].sort((a, b) => {
-    const dateA = new Date(`${a.Date}T${a.TimeIn}`);
-    const dateB = new Date(`${b.Date}T${b.TimeIn}`);
-
-    return dateB - dateA;
-  });
-
-  // GROUP RECORDS BY DATE
-  const groupedData = {};
-
-  sortedData.forEach((employees) => {
-    if (!groupedData[employees.Date]) {
-      groupedData[employees.Date] = [];
-    }
-
-    groupedData[employees.Date].push(employees);
-  });
-
-  // SORT DATES: NEWEST DATE FIRST
-  const sortedDates = Object.keys(groupedData).sort((a, b) => {
-    return b.localeCompare(a);
-  });
-
   return (
     <>
-      <h1>Attendance System Tab</h1>
+      <h1 className="h1">Attendance System Tab</h1>
 
       <article id="Selection">
 
         {/* DATE SELECTOR */}
         <div className="Selector">
           <input
+            className="input"
             type="date"
             name="Calendar"
             id="calendar"
@@ -72,6 +49,7 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
         {/* EMPLOYEE SELECTOR */}
         <div className="Selector">
           <select
+            className="input"
             name="Employee Name"
             id="employee_selection"
             value={employee}
@@ -79,12 +57,7 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
           >
             <option value="">Select Employee</option>
 
-            {[...new Map(
-              data.map((employees) => [
-                employees.Employee_ID,
-                employees
-              ])
-            ).values()].map((employees) => (
+            {data.map((employees) => (
               <option
                 key={employees.Employee_ID}
                 value={employees.Employee_ID}
@@ -92,7 +65,6 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
                 {employees.Employee_Name}
               </option>
             ))}
-
           </select>
         </div>
 
@@ -103,82 +75,51 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
 
       </article>
 
-      {/* ATTENDANCE TABLES SEPARATED BY DATE */}
-      {sortedDates.length > 0 ? (
+      {/* ATTENDANCE TABLE */}
+      <table className="table" id="MainTable">
 
-        sortedDates.map((attendanceDate) => (
+        <thead>
+          <tr>
+            <th className="th">Employee_ID</th>
+            <th className="th">Employee_Name</th>
+            <th className="th">TimeIn</th>
+            <th className="th">Date</th>
+          </tr>
+        </thead>
 
-          <section key={attendanceDate}>
+        <tbody>
+          {filteredData.length > 0 ? (
+            filteredData.map((employees) => (
+              <tr key={employees.Employee_ID}>
+                <td className="td">{employees.Employee_ID}</td>
+                <td className="td">{employees.Employee_Name}</td>
+                <td className="td">{employees.TimeIn}</td>
+                <td className="td">{employees.Date}</td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td className="td" colSpan="4">
+                No employee records available.
+              </td>
+            </tr>
+          )}
+        </tbody>
 
-            <h2>
-              Attendance Date:{" "}
-              {new Date(attendanceDate + "T00:00:00").toLocaleDateString(
-                "en-US",
-                {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric"
-                }
-              )}
-            </h2>
-
-            <table id="MainTable">
-
-              <thead>
-                <tr>
-                  <th>Employee_ID</th>
-                  <th>Employee_Name</th>
-                  <th>TimeIn</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-
-              <tbody>
-
-                {groupedData[attendanceDate].map((employees, index) => (
-
-                  <tr
-                    key={`${employees.Employee_ID}-${employees.Date}-${employees.TimeIn}-${index}`}
-                  >
-                    <td>{employees.Employee_ID}</td>
-                    <td>{employees.Employee_Name}</td>
-                    <td>{employees.TimeIn}</td>
-                    <td>{employees.Date}</td>
-                  </tr>
-
-                ))}
-
-              </tbody>
-
-            </table>
-
-          </section>
-
-        ))
-
-      ) : (
-
-        <p>No employee records available.</p>
-
-      )}
+      </table>
 
       {/* BUTTONS */}
-      <div className="button_container">
-
-        <button onClick={onQrScan}>
+      <div>
+        <button className="button" onClick={onQrScan}>
           Qr Scan
         </button>
-
-        <button onClick={onQrRegistration}>
+        <button className="button" onClick={onQrRegistration}>
           Qr Registration
         </button>
-
-        <button onClick={onLogout}>
+        <button className="button" onClick={onLogout}>
           Logout
         </button>
-
       </div>
-
     </>
   );
 };
