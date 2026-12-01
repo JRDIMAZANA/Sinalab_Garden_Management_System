@@ -53,6 +53,18 @@ function deleteCartItem(id) {
   return request(`/cashier/cart/${id}`, { method: "DELETE" });
 }
 
+function postCheckout(payload) {
+  return request("/cashier/checkout", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+function createIdempotencyKey() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `checkout-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 // ---------- Helpers ----------
 function imageUrl(image) {
   if (!image) return "/food.jpg";
@@ -123,7 +135,13 @@ function OrderingSystem() {
   const [cartError, setCartError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [orderMethod, setOrderMethod] = useState("dine in");
+  const [tableNumber, setTableNumber] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutSuccess, setCheckoutSuccess] = useState("");
   const menuRequest = useRef(0);
+  const checkoutKey = useRef(null);
 
   // Load the menu, optionally filtered. Late responses from older
   // searches are ignored so results never show out of order.
@@ -190,9 +208,11 @@ function OrderingSystem() {
 
   // Runs a cart request, then refreshes the cart from the backend
   async function runCartAction(action, failMessage) {
-    if (isBusy) return;
+    if (isBusy || checkoutBusy) return;
     setIsBusy(true);
     setCartError("");
+    setCheckoutError("");
+    setCheckoutSuccess("");
     try {
       await action();
       await loadCart();
@@ -214,6 +234,49 @@ function OrderingSystem() {
 
   const handleRemove = (id) =>
     runCartAction(() => deleteCartItem(id), "Could not remove the item.");
+
+  async function handleCheckout() {
+    if (cart.items.length === 0 || checkoutBusy || isBusy) return;
+
+    const tableNum = Number(tableNumber);
+
+    if (
+      orderMethod === "dine in" &&
+      (!Number.isInteger(tableNum) || tableNum <= 0)
+    ) {
+      setCheckoutError("Enter a valid table number before verifying the order.");
+      setCheckoutSuccess("");
+      return;
+    }
+
+    if (!checkoutKey.current) checkoutKey.current = createIdempotencyKey();
+
+    setCheckoutBusy(true);
+    setCheckoutError("");
+    setCheckoutSuccess("");
+
+    try {
+      const result = await postCheckout({
+        tableNum: orderMethod === "dine in" ? tableNum : 0,
+        method: orderMethod,
+        idempotencyKey: checkoutKey.current,
+      });
+
+      checkoutKey.current = null;
+      setTableNumber("");
+      setCart(EMPTY_CART);
+      setCheckoutSuccess(
+        `Order ${result.order.order_number} sent to the kitchen · ${peso(
+          result.order.total,
+        )}`,
+      );
+      await loadCart();
+    } catch (err) {
+      setCheckoutError(err.message || "Could not verify the order.");
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
 
   function handleSearch(event) {
     event.preventDefault();
@@ -306,7 +369,7 @@ function OrderingSystem() {
                         <button
                           type="button"
                           className="remove-btn"
-                          disabled={isBusy}
+                          disabled={isBusy || checkoutBusy}
                           onClick={() => handleRemove(item.product_id)}
                         >
                           Remove
@@ -316,7 +379,7 @@ function OrderingSystem() {
                         <button
                           type="button"
                           aria-label={`Remove one ${item.product}`}
-                          disabled={isBusy}
+                          disabled={isBusy || checkoutBusy}
                           onClick={() =>
                             handleChangeQuantity(
                               item.product_id,
@@ -330,7 +393,7 @@ function OrderingSystem() {
                         <button
                           type="button"
                           aria-label={`Add one ${item.product}`}
-                          disabled={isBusy}
+                          disabled={isBusy || checkoutBusy}
                           onClick={() =>
                             handleChangeQuantity(
                               item.product_id,
@@ -356,11 +419,72 @@ function OrderingSystem() {
                     <span>Total</span>
                     <span>{peso(cart.total)}</span>
                   </p>
+
+                  <div className="checkout-fields">
+                    <label className="checkout-field">
+                      <span>Order type</span>
+                      <select
+                        value={orderMethod}
+                        disabled={checkoutBusy}
+                        onChange={(event) => {
+                          setOrderMethod(event.target.value);
+                          setCheckoutError("");
+                        }}
+                      >
+                        <option value="dine in">Dine in</option>
+                        <option value="take out">Take out</option>
+                      </select>
+                    </label>
+
+                    {orderMethod === "dine in" && (
+                      <label className="checkout-field">
+                        <span>Table number</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputMode="numeric"
+                          placeholder="e.g. 4"
+                          value={tableNumber}
+                          disabled={checkoutBusy}
+                          onChange={(event) => {
+                            setTableNumber(event.target.value);
+                            setCheckoutError("");
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {checkoutError && (
+                    <p
+                      className="checkout-status checkout-status--error"
+                      role="alert"
+                    >
+                      {checkoutError}
+                    </p>
+                  )}
+                  {checkoutSuccess && (
+                    <p
+                      className="checkout-status checkout-status--success"
+                      role="status"
+                    >
+                      {checkoutSuccess}
+                    </p>
+                  )}
+
                   <button
                     className="checkout-btn"
-                    disabled={cart.items.length === 0}
+                    disabled={
+                      cart.items.length === 0 ||
+                      isBusy ||
+                      checkoutBusy ||
+                      (orderMethod === "dine in" &&
+                        !(Number(tableNumber) > 0))
+                    }
+                    onClick={handleCheckout}
                   >
-                    Verify Order
+                    {checkoutBusy ? "Sending order..." : "Verify Order"}
                   </button>
                 </div>
               </div>
@@ -375,6 +499,9 @@ function OrderingSystem() {
         {error && <p className="menu-status menu-status--error">{error}</p>}
         {cartError && !isOpen && (
           <p className="menu-status menu-status--error">{cartError}</p>
+        )}
+        {checkoutSuccess && !isOpen && (
+          <p className="menu-status menu-status--success">{checkoutSuccess}</p>
         )}
         {!loading && !error && (
           <div className="menu-items">

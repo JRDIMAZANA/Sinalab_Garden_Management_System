@@ -1,8 +1,18 @@
 import * as cashierController from "../controllers/cashierController.js";
-import express from 'express';
+import express from "express";
 
 const cashierRoutes = express.Router();
 
-cashierRoutes.get('/all', cashierController.fetchAllMenu);
+// Menu
+cashierRoutes.get("/all", cashierController.fetchAllMenu);
+
+// Cart
+cashierRoutes.get("/cart", cashierController.fetchCart);
+cashierRoutes.post("/cart", cashierController.addCartItem);
+cashierRoutes.put("/cart", cashierController.updateCartItem);
+cashierRoutes.delete("/cart/:id", cashierController.deleteCartItem);
+
+// Checkout
+cashierRoutes.post("/checkout", cashierController.checkout);
 
 export default cashierRoutes;
