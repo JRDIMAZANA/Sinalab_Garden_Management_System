@@ -1,8 +1,11 @@
-import express from 'express';
+import express from "express";
 import cors from "cors";
 
 import cashierRoutes from './routes/cashierRoutes.js';
 import queueRoutes from './routes/queueRoutes.js';
+import employeeRoutes from "./routes/employeeRoutes.js";
+import employeeAccountRoutes from "./routes/employeeAccountRoutes.js";
+
 
 let corsOptions = {
     origin:"http://localhost:5173"
@@ -16,6 +19,8 @@ app.use(cors(corsOptions));
 
 app.use('/cashier', cashierRoutes);
 app.use('/orderqueue', queueRoutes);
+app.use('/employee', employeeRoutes);
+app.use('/employee-account', employeeAccountRoutes);
 
 try {
     const port = 3000;
@@ -25,4 +30,13 @@ try {
 } catch (e) {
     console.log(e);
 }
+
+
+
+
+
+
+
+
+
 
