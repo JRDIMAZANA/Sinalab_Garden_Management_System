@@ -2,6 +2,7 @@ import { useState, useEffect} from 'react';
 import MainContainer from "../components/MainContainer";
 import Login from "../components/LoginContainer";
 import QRRegistrationContainer from "../components/QRRegistrationContainer";
+import QRScannerContainer from '../components/QRScannerContainer';
 import '../styleAttendance.css';
 const Main = () => {
 
@@ -39,6 +40,7 @@ const [activePage, setActivePage] = useState("main");
                     data={data}
                     onLogout={() => setActivePage("login")}
                     onQrRegistration={() => setActivePage("qr")}
+                    onQrScan={() => setActivePage("scanner")}
                 />
             )}
 
@@ -50,6 +52,11 @@ const [activePage, setActivePage] = useState("main");
 
             {activePage === "login" && (
                 <Login />
+            )}
+            {activePage === "scanner" && (
+                <QRScannerContainer
+                    onBack={() => setActivePage("main")}
+                />
             )}
         </>
     );
