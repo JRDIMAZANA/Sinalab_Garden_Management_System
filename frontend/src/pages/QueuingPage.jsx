@@ -1,4 +1,4 @@
-import "../queueStyle.css";
+import "../queueStyle.css"; // Make sure this matches your CSS file name
 import QueuingContainer from '../components/QueuingContainer';
 import { useState, useEffect } from 'react';
 
@@ -11,23 +11,42 @@ const QueuingPage = () => {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [nextStatusText, setNextStatusText] = useState("");
 
+    // 1. Standalone fetch function
+    const fetchOrders = async () => {
+        try {
+            const response = await fetch('http://localhost:3000/orderqueue/all');
+            if (!response.ok) throw new Error(response.status);
+            const result = await response.json(); 
+            
+            // Smart update: Only change state if the data is actually different
+            setData(prevData => {
+                if (JSON.stringify(prevData) === JSON.stringify(result)) {
+                    return prevData; 
+                }
+                return result; 
+            });
+        } catch (e) {
+            console.log("Error fetching data:", e.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // 2. Set up the live polling interval
     useEffect(() => {
-        const getData = async () => {
-            try {
-                const response = await fetch('http://localhost:3000/orderqueue/all');
-                if (!response.ok) throw new Error(response.status);
-                const result = await response.json(); 
-                setData(result);
-            } catch (e) {
-                console.log("Error fetching data:", e.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-        getData();
+        fetchOrders(); // Fetch immediately on load
+
+        const intervalId = setInterval(() => {
+            fetchOrders(); // Fetch every 3 seconds
+        }, 3000); 
+
+        // Cleanup function: stop fetching if user leaves the page
+        return () => clearInterval(intervalId);
     }, []);
 
+    // 3. Handle Update click (Open Modal)
     const handleUpdateClick = (order) => {
+        // Force string, lowercase, and trim to prevent matching errors
         const currentStatus = String(order.status || "").toLowerCase().trim();
         
         const statusMap = {
@@ -37,18 +56,15 @@ const QueuingPage = () => {
             "completed": "completed"
         };
 
-        let nextStatus = statusMap[currentStatus];
-
-        if (!nextStatus) {
-            console.warn("Could not find status:", currentStatus, "Defaulting to preparing.");
-            nextStatus = "preparing";
-        }
+        // Determine next status, fallback to 'preparing' if status is missing
+        const nextStatus = statusMap[currentStatus] || "preparing";
 
         setSelectedOrder(order);
         setNextStatusText(nextStatus);
         setModalOpen(true);
     };
 
+    // 4. Confirm Update (Send to Backend)
     const confirmUpdate = async () => {
         if (!selectedOrder) return;
 
@@ -61,13 +77,9 @@ const QueuingPage = () => {
 
             if (!response.ok) throw new Error("Failed to update");
 
-            setData(prevData => 
-                prevData.map(order => 
-                    order.orderId === selectedOrder.orderId 
-                        ? { ...order, status: nextStatusText } 
-                        : order
-                )
-            );
+            // Re-fetch data immediately to sync the UI
+            await fetchOrders();
+            
         } catch (e) {
             console.error("Error updating order:", e.message);
             alert("Failed to update the order status.");
@@ -83,15 +95,14 @@ const QueuingPage = () => {
         <>
             <QueuingContainer data={data} onUpdateClick={handleUpdateClick} />
 
-            {}
+            {/* Custom Confirmation Modal */}
             {modalOpen && selectedOrder && (
                 <div className="modal-overlay">
                     <div className="modal-content">
                         <h2>Confirm Status Update</h2>
                         <p>
-                            Are you sure you want to change the status of <strong>Order #{selectedOrder.orderNum || selectedOrder.orderId || "Unknown"}</strong> from 
-                            {}
-                            <span className="status-badge"> {selectedOrder.status || "No Status"} </span> to 
+                            Are you sure you want to change the status of <strong>Order #{selectedOrder.orderNum || selectedOrder.orderId}</strong> from 
+                            <span className="status-badge"> {selectedOrder.status || "Unknown"} </span> to 
                             <span className="status-badge status-badge--next"> {nextStatusText} </span>?
                         </p>
                         <div className="modal-actions">
