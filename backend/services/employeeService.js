@@ -4,13 +4,12 @@ import * as employeeAccountModel from '../models/employeeAccountModel.js';
 
 
 
-//Fetch all employees
+
 export const fetchAllEmployees = async () => {
     const employees = await employeeModel.fetchAllEmployees();
     return employees;
 };
 
-//Check if employee exists
 const doesEmployeeExist = async (employee) => {
 
     let existing;
@@ -26,7 +25,7 @@ const doesEmployeeExist = async (employee) => {
     return existing.length > 0;
 };
 
-//Create a new employee
+
 export const createEmployee = async (employee) => {
 
     if (!employee.Employee_Name) {
@@ -44,7 +43,7 @@ export const createEmployee = async (employee) => {
     return EmployeeID;
 };
 
-// Update an employee
+
 export const updateEmployee = async (employee) => {
 
     if (!employee.Employee_ID) {
@@ -66,7 +65,7 @@ export const updateEmployee = async (employee) => {
     return updatedEmployee;
 };
 
-// Delete an employee
+
 export const deleteEmployee = async (Employee_ID) => {
 
     if (!Employee_ID) {
@@ -87,10 +86,6 @@ export const deleteEmployee = async (Employee_ID) => {
 };
 
 
-//Recoding Employee Attendance
-
-
-// Recording Employee Attendance
 export const recordAttendance = async (Employee_ID) => {
 
     const id = Number(Employee_ID);
@@ -99,14 +94,14 @@ export const recordAttendance = async (Employee_ID) => {
         throw new ValidationError(400, "Invalid QR Code!");
     }
 
-    // Find employee account using scanned ID
+
     const employee = await employeeAccountModel.findAccountById(id);
 
     if (employee.length === 0) {
         throw new ValidationError(404, "Employee not found!");
     }
 
-    // Check if employee already has attendance today
+
     const existingAttendance = await employeeModel.findAttendanceToday(
         employee[0].Employee_ID
     );
@@ -118,7 +113,7 @@ export const recordAttendance = async (Employee_ID) => {
         );
     }
 
-    // Record attendance
+
     await employeeModel.insertAttendance({
         Employee_ID: employee[0].Employee_ID,
         Employee_Name: employee[0].Employee_Name
