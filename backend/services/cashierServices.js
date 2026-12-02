@@ -303,3 +303,264 @@ export const checkout = async (payload = {}) => {
     connection.release();
   }
 };
+
+// ---------- Order history and voiding (2.2.2) ----------
+
+const HISTORY_STATUSES = ["QUEUED", "VOIDED"];
+
+function parseOrderId(value) {
+  const orderId = Number(value);
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    throw new ValidationError(400, "A valid order id is required!");
+  }
+  return orderId;
+}
+
+function parseHistoryStatus(value) {
+  const status = String(value || "")
+    .trim()
+    .toUpperCase();
+  if (!status || status === "ALL") return "";
+
+  if (!HISTORY_STATUSES.includes(status)) {
+    throw new ValidationError(
+      400,
+      "Status filter must be QUEUED, VOIDED or ALL!",
+    );
+  }
+  return status;
+}
+
+function parseHistoryLimit(value) {
+  if (value === undefined || value === null || value === "") return 50;
+
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+    throw new ValidationError(
+      400,
+      "Limit must be a whole number from 1 to 200!",
+    );
+  }
+  return limit;
+}
+
+function parseVoidReason(value) {
+  const reason = String(value || "").trim();
+
+  if (!reason) {
+    throw new ValidationError(400, "A reason is required to void an order!");
+  }
+  if (reason.length > 255) {
+    throw new ValidationError(400, "Reason must be 255 characters or less!");
+  }
+  return reason;
+}
+
+export const fetchOrderHistory = async (query = {}) => {
+  const status = parseHistoryStatus(query.status);
+  const limit = parseHistoryLimit(query.limit);
+
+  const orders = await cashierModel.findOrders(status, limit);
+  const itemRows = await cashierModel.findOrderItemsByOrderIds(
+    orders.map((order) => order.order_id),
+  );
+
+  const itemsByOrder = new Map();
+  for (const item of itemRows) {
+    const list = itemsByOrder.get(item.order_id) || [];
+    list.push(item);
+    itemsByOrder.set(item.order_id, list);
+  }
+
+  return orders.map((order) => ({
+    ...mapOrder(order, itemsByOrder.get(order.order_id) || []),
+    order_date: order.order_date,
+  }));
+};
+
+// Only orders that are still "QUEUED" can be voided. Once the kitchen has
+// started on it (status or queue entry no longer pending) it is locked.
+export const voidOrder = async (orderIdInput, payload = {}) => {
+  const orderId = parseOrderId(orderIdInput);
+  const reason = parseVoidReason(payload.reason);
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const order = await cashierModel.findOrderByIdForUpdate(
+      connection,
+      orderId,
+    );
+
+    if (!order) {
+      throw new ValidationError(404, "Order does not exist!");
+    }
+
+    if (order.status === "VOIDED") {
+      throw new ValidationError(409, "Order is already voided!");
+    }
+
+    if (order.status !== "QUEUED") {
+      throw new ValidationError(
+        409,
+        "Only QUEUED orders can be voided. This order is already being prepared!",
+      );
+    }
+
+    const queueEntry = await cashierModel.findQueueEntryByOrderNum(
+      connection,
+      order.order_seq,
+    );
+
+    if (queueEntry && String(queueEntry.status).toLowerCase() !== "pending") {
+      throw new ValidationError(
+        409,
+        "Only QUEUED orders can be voided. This order is already being prepared!",
+      );
+    }
+
+    await cashierModel.updateOrderStatus(connection, orderId, "VOIDED");
+
+    // Take it off the kitchen queue so it is no longer prepared
+    if (queueEntry) {
+      await cashierModel.deleteQueueEntry(connection, queueEntry.orderId);
+    }
+
+    await cashierModel.insertTransactionLog(connection, {
+      order_id: orderId,
+      order_number: order.order_number,
+      event: "ORDER_VOIDED",
+      details: JSON.stringify({ reason, previousStatus: "QUEUED" }),
+    });
+
+    const items = await cashierModel.findOrderItems(connection, orderId);
+
+    await connection.commit();
+
+    return {
+      order: mapOrder({ ...order, status: "VOIDED" }, items),
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+// ---------- Follow-up orders (2.2.3) ----------
+
+// Moves whatever is in the cart onto an order that is still "QUEUED".
+// Same product and price merges into the existing line; anything new is
+// added as a new line. Totals and the kitchen queue are updated together.
+export const addFollowUpOrder = async (orderIdInput) => {
+  const orderId = parseOrderId(orderIdInput);
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const order = await cashierModel.findOrderByIdForUpdate(
+      connection,
+      orderId,
+    );
+
+    if (!order) {
+      throw new ValidationError(404, "Order does not exist!");
+    }
+
+    const lockedMessage =
+      "Follow-up orders can only be added while the order is QUEUED. This order is already being prepared or is closed!";
+
+    if (order.status !== "QUEUED") {
+      throw new ValidationError(409, lockedMessage);
+    }
+
+    const queueEntry = await cashierModel.findQueueEntryByOrderNum(
+      connection,
+      order.order_seq,
+    );
+
+    if (queueEntry && String(queueEntry.status).toLowerCase() !== "pending") {
+      throw new ValidationError(409, lockedMessage);
+    }
+
+    // Locks the cart rows, so a double click cannot add the items twice.
+    const cartRows = await cashierModel.findCartItemsForUpdate(connection);
+    const cart = groupCartRows(cartRows);
+
+    if (cart.items.length === 0) {
+      throw new ValidationError(400, "Your cart is empty!");
+    }
+
+    for (const item of cart.items) {
+      const merged = await cashierModel.addToOrderItem(
+        connection,
+        orderId,
+        item,
+      );
+      if (merged === 0) {
+        await cashierModel.insertOrderItems(connection, orderId, [item]);
+      }
+    }
+
+    const items = await cashierModel.findOrderItems(connection, orderId);
+    const subtotal = toMoney(
+      items.reduce(
+        (sum, item) => sum + Math.round(Number(item.line_total) * 100),
+        0,
+      ) / 100,
+    );
+
+    await cashierModel.updateOrderTotals(
+      connection,
+      orderId,
+      subtotal,
+      subtotal,
+    );
+
+    if (queueEntry) {
+      const orderList = items
+        .map((item) => `${item.quantity}x ${item.product}`)
+        .join(", ");
+      await cashierModel.updateQueueOrderList(
+        connection,
+        queueEntry.orderId,
+        orderList,
+      );
+    }
+
+    await cashierModel.insertTransactionLog(connection, {
+      order_id: orderId,
+      order_number: order.order_number,
+      event: "ORDER_FOLLOW_UP",
+      details: JSON.stringify({
+        addedItemCount: cart.itemCount,
+        addedSubtotal: cart.subtotal,
+        newTotal: subtotal,
+        added: cart.items.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        })),
+      }),
+    });
+
+    await cashierModel.clearCart(connection);
+    await connection.commit();
+
+    return {
+      order: mapOrder(
+        { ...order, subtotal, total: subtotal },
+        items,
+        queueEntry,
+      ),
+      added: { itemCount: cart.itemCount, subtotal: cart.subtotal },
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
