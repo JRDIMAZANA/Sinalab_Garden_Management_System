@@ -25,6 +25,8 @@ export default function ProductCategoryManager() {
   const [price, setPrice] = useState("");
   const [imageurl, setImageurl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [editingProductId, setEditingProductId] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -63,22 +65,39 @@ export default function ProductCategoryManager() {
     }
   };
 
-  const addCategory = async (event) => {
+  const resetCategoryForm = () => {
+    setEditingCategoryId(null);
+    setCategoryName("");
+  };
+
+  const startEditCategory = (category) => {
+    setEditingCategoryId(category.category_id);
+    setCategoryName(category.name);
+  };
+
+  const submitCategory = async (event) => {
     event.preventDefault();
+    const editing = editingCategoryId !== null;
     const ok = await run(
       () =>
         request(
-          "/admin/categories",
-          { method: "POST", body: JSON.stringify({ name: categoryName }) },
-          "Unable to add category.",
+          editing
+            ? `/admin/categories/${editingCategoryId}`
+            : "/admin/categories",
+          {
+            method: editing ? "PUT" : "POST",
+            body: JSON.stringify({ name: categoryName }),
+          },
+          editing ? "Unable to update category." : "Unable to add category.",
         ),
-      `Category "${categoryName.trim()}" added.`,
+      `Category "${categoryName.trim()}" ${editing ? "updated" : "added"}.`,
     );
-    if (ok) setCategoryName("");
+    if (ok) resetCategoryForm();
   };
 
   const removeCategory = (category) => {
     if (!window.confirm(`Delete category "${category.name}"?`)) return;
+    if (editingCategoryId === category.category_id) resetCategoryForm();
     run(
       () =>
         request(
@@ -90,14 +109,31 @@ export default function ProductCategoryManager() {
     );
   };
 
-  const addProduct = async (event) => {
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setProductName("");
+    setProductCategory("");
+    setPrice("");
+    setImageurl("");
+  };
+
+  const startEditProduct = (product) => {
+    setEditingProductId(product.product_id);
+    setProductName(product.product);
+    setProductCategory(product.category);
+    setPrice(String(product.price));
+    setImageurl(product.image || "");
+  };
+
+  const submitProduct = async (event) => {
     event.preventDefault();
+    const editing = editingProductId !== null;
     const ok = await run(
       () =>
         request(
-          "/admin/products",
+          editing ? `/admin/products/${editingProductId}` : "/admin/products",
           {
-            method: "POST",
+            method: editing ? "PUT" : "POST",
             body: JSON.stringify({
               product: productName,
               category: productCategory,
@@ -105,19 +141,16 @@ export default function ProductCategoryManager() {
               imageurl,
             }),
           },
-          "Unable to add product.",
+          editing ? "Unable to update product." : "Unable to add product.",
         ),
-      `Product "${productName.trim()}" added.`,
+      `Product "${productName.trim()}" ${editing ? "updated" : "added"}.`,
     );
-    if (ok) {
-      setProductName("");
-      setPrice("");
-      setImageurl("");
-    }
+    if (ok) resetProductForm();
   };
 
   const removeProduct = (product) => {
     if (!window.confirm(`Delete product "${product.product}"?`)) return;
+    if (editingProductId === product.product_id) resetProductForm();
     run(
       () =>
         request(
@@ -149,7 +182,7 @@ export default function ProductCategoryManager() {
 
       <section className="admin-card">
         <h2>Categories</h2>
-        <form className="admin-form admin-inline-form" onSubmit={addCategory}>
+        <form className="admin-form admin-inline-form" onSubmit={submitCategory}>
           <input
             aria-label="New category name"
             placeholder="e.g. Beverages"
@@ -159,8 +192,17 @@ export default function ProductCategoryManager() {
             required
           />
           <button type="submit" disabled={busy}>
-            Add category
+            {editingCategoryId !== null ? "Save category" : "Add category"}
           </button>
+          {editingCategoryId !== null && (
+            <button
+              type="button"
+              className="admin-refresh"
+              onClick={resetCategoryForm}
+            >
+              Cancel
+            </button>
+          )}
         </form>
 
         {loading ? (
@@ -182,7 +224,15 @@ export default function ProductCategoryManager() {
                   <tr key={category.category_id}>
                     <td>{category.name}</td>
                     <td>{category.product_count}</td>
-                    <td>
+                    <td className="admin-actions">
+                      <button
+                        type="button"
+                        className="admin-refresh"
+                        disabled={busy}
+                        onClick={() => startEditCategory(category)}
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         className="admin-delete"
@@ -202,7 +252,7 @@ export default function ProductCategoryManager() {
 
       <section className="admin-card">
         <h2>Products</h2>
-        <form className="admin-form" onSubmit={addProduct}>
+        <form className="admin-form" onSubmit={submitProduct}>
           <label htmlFor="product-name">Product name</label>
           <input
             id="product-name"
@@ -243,8 +293,17 @@ export default function ProductCategoryManager() {
             onChange={(event) => setImageurl(event.target.value)}
           />
           <button type="submit" disabled={busy || categories.length === 0}>
-            Add product
+            {editingProductId !== null ? "Save changes" : "Add product"}
           </button>
+          {editingProductId !== null && (
+            <button
+              type="button"
+              className="admin-refresh"
+              onClick={resetProductForm}
+            >
+              Cancel
+            </button>
+          )}
           {categories.length === 0 && !loading && (
             <p className="admin-empty">Add a category first.</p>
           )}
@@ -269,7 +328,15 @@ export default function ProductCategoryManager() {
                     <td>{product.product}</td>
                     <td>{product.category}</td>
                     <td>{peso.format(product.price)}</td>
-                    <td>
+                    <td className="admin-actions">
+                      <button
+                        type="button"
+                        className="admin-refresh"
+                        disabled={busy}
+                        onClick={() => startEditProduct(product)}
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         className="admin-delete"
