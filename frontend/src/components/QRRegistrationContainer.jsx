@@ -1,6 +1,6 @@
-
 import { useState, useEffect } from "react";
 import { QRCodeCanvas } from "qrcode.react";
+import { apiFetch } from "../auth/api.js";
 
 const QRRegistrationContainer = ({ onBack }) => {
 
@@ -9,13 +9,12 @@ const QRRegistrationContainer = ({ onBack }) => {
     const [message, setMessage] = useState("");
     const [employeeToRemove, setEmployeeToRemove] = useState(null);
 
-    const API_URL = "http://127.0.0.1:3000/employee-account";
+    const API_URL = "/employee-account";
 
     // GET EMPLOYEES FROM DATABASE
     const getEmployees = async () => {
         try {
-            const response = await fetch(`${API_URL}/all`);
-
+            const response = await apiFetch(`${API_URL}/all`);
             if (!response.ok) {
                 throw new Error("Failed to fetch employees");
             }
@@ -33,7 +32,7 @@ const QRRegistrationContainer = ({ onBack }) => {
     useEffect(() => {
         const fetchEmployees = async () => {
             try {
-                const response = await fetch(`${API_URL}/all`);
+                const response = await apiFetch(`${API_URL}/all`);
 
                 if (!response.ok) {
                     throw new Error("Failed to fetch employees");
@@ -60,7 +59,7 @@ const QRRegistrationContainer = ({ onBack }) => {
         }
 
         try {
-            const response = await fetch(`${API_URL}/`, {
+            const response = await apiFetch(`${API_URL}/`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -96,7 +95,7 @@ const QRRegistrationContainer = ({ onBack }) => {
     // CONFIRM REMOVE
     const confirmRemove = async () => {
         try {
-            const response = await fetch(`${API_URL}/${employeeToRemove}`, {
+            const response = await apiFetch(`${API_URL}/${employeeToRemove}`, {
                 method: "DELETE"
             });
 
