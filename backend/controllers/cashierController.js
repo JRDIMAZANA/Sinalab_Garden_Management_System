@@ -66,3 +66,33 @@ export const checkout = async (req, res) => {
     sendError(res, error, "Failed to place order");
   }
 };
+
+export const fetchOrders = async (req, res) => {
+  try {
+    const orders = await cashierServices.fetchOrderHistory({
+      status: typeof req.query.status === "string" ? req.query.status : "",
+      limit: req.query.limit,
+    });
+    res.status(200).json(orders);
+  } catch (error) {
+    sendError(res, error, "Failed to fetch order history");
+  }
+};
+
+export const voidOrder = async (req, res) => {
+  try {
+    const result = await cashierServices.voidOrder(req.params.id, req.body);
+    res.status(200).json(result);
+  } catch (error) {
+    sendError(res, error, "Failed to void order");
+  }
+};
+
+export const addFollowUpOrder = async (req, res) => {
+  try {
+    const result = await cashierServices.addFollowUpOrder(req.params.id);
+    res.status(200).json(result);
+  } catch (error) {
+    sendError(res, error, "Failed to add follow-up order");
+  }
+};

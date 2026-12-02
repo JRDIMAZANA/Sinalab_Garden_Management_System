@@ -613,6 +613,225 @@ a.tappable-card {
   animation: cart-pop 0.18s ease-out;
 }
 
+/* ---------- Order history and voiding (2.2.2) ---------- */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-filter {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-order {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-order:last-child {
+  border-bottom: 0;
+}
+
+.history-order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background-color: var(--seedling);
+  color: var(--fern-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.history-badge--queued {
+  background-color: var(--marigold-soft);
+  color: var(--marigold-ink);
+}
+
+.history-badge--voided {
+  background-color: var(--clay-soft);
+  color: var(--clay);
+}
+
+.void-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.void-form input {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.void-form input:focus-visible {
+  border-color: var(--fern);
+  outline-offset: 1px;
+}
+
+.void-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.void-form .checkout-status {
+  margin-bottom: 0;
+}
+
+.void-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.void-confirm-btn,
+.void-cancel-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.void-confirm-btn {
+  border: 0;
+  background-color: var(--clay);
+  color: #ffffff;
+}
+
+.void-confirm-btn:hover:not(:disabled) {
+  background-color: #8a3320;
+}
+
+.void-cancel-btn {
+  border: 1px solid var(--line);
+  background-color: #ffffff;
+  color: var(--ink);
+}
+
+.void-cancel-btn:hover:not(:disabled) {
+  border-color: var(--fern);
+  background-color: var(--seedling);
+}
+
+.void-confirm-btn:disabled,
+.void-cancel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-footer {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+  background-color: var(--lichen);
+}
+
+.history-footer .checkout-status {
+  margin-bottom: 0;
+}
+
+/* ---------- Follow-up orders (2.2.3) ---------- */
+.history-hint {
+  padding: 10px 20px 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.history-order-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.void-btn {
+  padding: 5px 14px;
+  border: 1px solid var(--clay);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--clay);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.void-btn:hover:not(:disabled) {
+  background-color: var(--clay-soft);
+}
+
+.void-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.followup-btn {
+  padding: 5px 14px;
+  border: 1px solid var(--fern);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--fern);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.followup-btn:hover:not(:disabled) {
+  background-color: var(--seedling);
+}
+
+.followup-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.followup-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.followup-form .checkout-status {
+  margin-bottom: 0;
+}
+
+.followup-confirm-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--fern);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.followup-confirm-btn:hover:not(:disabled) {
+  background-color: var(--fern-dark);
+}
+
+.followup-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 560px) {
   header {

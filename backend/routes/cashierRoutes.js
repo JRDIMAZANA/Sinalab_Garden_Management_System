@@ -15,4 +15,11 @@ cashierRoutes.delete("/cart/:id", cashierController.deleteCartItem);
 // Checkout
 cashierRoutes.post("/checkout", cashierController.checkout);
 
+// Order history and voiding
+cashierRoutes.get("/orders", cashierController.fetchOrders);
+cashierRoutes.put("/orders/:id/void", cashierController.voidOrder);
+
+// Follow-up order (adds the cart to a QUEUED order)
+cashierRoutes.post("/orders/:id/follow-up", cashierController.addFollowUpOrder);
+
 export default cashierRoutes;

@@ -205,3 +205,100 @@ export async function insertTransactionLog(connection, log) {
 export async function clearCart(connection) {
   await connection.query("DELETE FROM cart_items");
 }
+
+// ---------- Order history and voiding (2.2.2) ----------
+
+export async function findOrders(status = "", limit = 50) {
+  const params = [];
+  let where = "";
+
+  if (status) {
+    where = "WHERE status = ?";
+    params.push(status);
+  }
+
+  params.push(limit);
+
+  const [rows] = await pool.query(
+    `SELECT order_id, order_number, order_date, order_seq, status, subtotal, total
+     FROM orders
+     ${where}
+     ORDER BY order_id DESC
+     LIMIT ?`,
+    params,
+  );
+  return rows;
+}
+
+export async function findOrderItemsByOrderIds(orderIds) {
+  if (orderIds.length === 0) return [];
+
+  const [rows] = await pool.query(
+    `SELECT
+       order_id,
+       product_id,
+       product_name AS product,
+       unit_price AS price,
+       quantity,
+       line_total
+     FROM order_items
+     WHERE order_id IN (?)
+     ORDER BY order_item_id`,
+    [orderIds],
+  );
+  return rows;
+}
+
+export async function findOrderByIdForUpdate(connection, orderId) {
+  const [rows] = await connection.query(
+    "SELECT * FROM orders WHERE order_id = ? FOR UPDATE",
+    [orderId],
+  );
+  return rows[0] || null;
+}
+
+export async function updateOrderStatus(connection, orderId, status) {
+  const [result] = await connection.query(
+    "UPDATE orders SET status = ? WHERE order_id = ?",
+    [status, orderId],
+  );
+  return result.affectedRows;
+}
+
+export async function deleteQueueEntry(connection, queueOrderId) {
+  await connection.query("DELETE FROM orderqueue WHERE orderId = ?", [
+    queueOrderId,
+  ]);
+}
+
+// ---------- Follow-up orders (2.2.3) ----------
+
+// Adds to an existing line of the same product and price.
+// Returns 0 when there is no such line yet (caller inserts a new one).
+export async function addToOrderItem(connection, orderId, item) {
+  const [result] = await connection.query(
+    `UPDATE order_items
+     SET quantity = quantity + ?, line_total = line_total + ?
+     WHERE order_id = ? AND product_id = ? AND unit_price = ?`,
+    [item.quantity, item.line_total, orderId, item.product_id, item.price],
+  );
+  return result.affectedRows;
+}
+
+export async function updateOrderTotals(connection, orderId, subtotal, total) {
+  await connection.query(
+    "UPDATE orders SET subtotal = ?, total = ? WHERE order_id = ?",
+    [subtotal, total, orderId],
+  );
+}
+
+export async function updateQueueOrderList(
+  connection,
+  queueOrderId,
+  orderList,
+) {
+  await connection.query(
+    "UPDATE orderqueue SET orderList = ? WHERE orderId = ?",
+    [orderList, queueOrderId],
+  );
+}

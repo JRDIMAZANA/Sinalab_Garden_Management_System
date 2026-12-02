@@ -65,6 +65,21 @@ function createIdempotencyKey() {
   return `checkout-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function fetchOrders(status = "QUEUED") {
+  return request(`/cashier/orders?status=${encodeURIComponent(status)}`);
+}
+
+function putVoidOrder(id, reason) {
+  return request(`/cashier/orders/${id}/void`, {
+    method: "PUT",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+function postFollowUp(id) {
+  return request(`/cashier/orders/${id}/follow-up`, { method: "POST" });
+}
+
 // ---------- Helpers ----------
 function imageUrl(image) {
   if (!image) return "/food.jpg";
@@ -140,6 +155,20 @@ function OrderingSystem() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutSuccess, setCheckoutSuccess] = useState("");
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [historyFilter, setHistoryFilter] = useState("QUEUED");
+  const [voidTarget, setVoidTarget] = useState(null);
+  const [voidReason, setVoidReason] = useState("");
+  const [voidBusy, setVoidBusy] = useState(false);
+  const [voidError, setVoidError] = useState("");
+  const [voidSuccess, setVoidSuccess] = useState("");
+  const [followUpTarget, setFollowUpTarget] = useState(null);
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [followUpError, setFollowUpError] = useState("");
+  const [followUpSuccess, setFollowUpSuccess] = useState("");
   const menuRequest = useRef(0);
   const checkoutKey = useRef(null);
 
@@ -280,6 +309,123 @@ function OrderingSystem() {
     }
   }
 
+  // ---------- Order history and voiding ----------
+  const loadOrders = useCallback(async (filter) => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const data = await fetchOrders(filter);
+      setOrders(Array.isArray(data) ? data : data.orders || []);
+    } catch (err) {
+      setHistoryError(err.message || "Could not load order history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  function resetVoid() {
+    setVoidTarget(null);
+    setVoidReason("");
+    setVoidError("");
+  }
+
+  function resetFollowUp() {
+    setFollowUpTarget(null);
+    setFollowUpError("");
+  }
+
+  function toggleHistory() {
+    if (isHistoryOpen) {
+      setIsHistoryOpen(false);
+      return;
+    }
+    setIsOpen(false);
+    setIsHistoryOpen(true);
+    resetVoid();
+    resetFollowUp();
+    setVoidSuccess("");
+    setFollowUpSuccess("");
+    loadOrders(historyFilter);
+  }
+
+  function handleFilterChange(event) {
+    const filter = event.target.value;
+    setHistoryFilter(filter);
+    resetVoid();
+    resetFollowUp();
+    setVoidSuccess("");
+    setFollowUpSuccess("");
+    loadOrders(filter);
+  }
+
+  async function handleVoid(orderId) {
+    const reason = voidReason.trim();
+
+    if (!reason) {
+      setVoidError("Enter a reason before voiding the order.");
+      return;
+    }
+    if (voidBusy) return;
+
+    setVoidBusy(true);
+    setVoidError("");
+    setVoidSuccess("");
+
+    try {
+      const result = await putVoidOrder(orderId, reason);
+      const voided = result.order;
+
+      // Update the list right away without waiting for a reload
+      setOrders((prev) =>
+        historyFilter === "QUEUED"
+          ? prev.filter((order) => order.order_id !== orderId)
+          : prev.map((order) =>
+              order.order_id === orderId
+                ? { ...order, status: voided.status }
+                : order,
+            ),
+      );
+      resetVoid();
+      setVoidSuccess(`Order ${voided.order_number} was voided.`);
+    } catch (err) {
+      setVoidError(err.message || "Could not void the order.");
+    } finally {
+      setVoidBusy(false);
+    }
+  }
+
+  // Adds whatever is in the cart to an order that is still queued
+  async function handleFollowUp(orderId) {
+    if (followUpBusy || isBusy || cart.items.length === 0) return;
+
+    setFollowUpBusy(true);
+    setFollowUpError("");
+    setFollowUpSuccess("");
+
+    try {
+      const result = await postFollowUp(orderId);
+      const updated = result.order;
+
+      // Show the merged items and new total right away
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.order_id === orderId ? { ...order, ...updated } : order,
+        ),
+      );
+      setCart(EMPTY_CART);
+      setFollowUpTarget(null);
+      setFollowUpSuccess(
+        `Added to order ${updated.order_number}. New total ${peso(updated.total)}.`,
+      );
+      await loadCart();
+    } catch (err) {
+      setFollowUpError(err.message || "Could not add the follow-up order.");
+      loadOrders(historyFilter); // the order may have just moved to the kitchen
+    } finally {
+      setFollowUpBusy(false);
+    }
+  }
+
   function handleSearch(event) {
     event.preventDefault();
     loadMenu(searchTerm.trim());
@@ -314,12 +460,34 @@ function OrderingSystem() {
           />
           <button type="submit">Find</button>
         </form>
-        <div>
+        <div className="nav-actions">
+          <button
+            type="button"
+            className="cart-trigger history-trigger"
+            aria-label="Open order history"
+            onClick={toggleHistory}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="size-6"
+            >
+              <path
+                fillRule="evenodd"
+                d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 6a.75.75 0 0 0-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 0 0 0-1.5h-3.75V6Z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
           <button
             type="button"
             className="cart-trigger"
             aria-label={`Open cart, ${cart.itemCount} items`}
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={() => {
+              setIsHistoryOpen(false);
+              setIsOpen(!isOpen);
+            }}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -488,6 +656,214 @@ function OrderingSystem() {
                     {checkoutBusy ? "Sending order..." : "Verify Order"}
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+          {isHistoryOpen && (
+            <div className="cart-overlay open">
+              <div className="cart-container history-container">
+                <div className="cart-header">
+                  <h3>Order History</h3>
+                  <button
+                    className="close-btn"
+                    aria-label="Close order history"
+                    onClick={() => setIsHistoryOpen(false)}
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                <div className="history-filter">
+                  <label className="checkout-field">
+                    <span>Show</span>
+                    <select
+                      value={historyFilter}
+                      disabled={historyLoading || voidBusy}
+                      onChange={handleFilterChange}
+                    >
+                      <option value="QUEUED">Active (queued)</option>
+                      <option value="ALL">All orders</option>
+                    </select>
+                  </label>
+                </div>
+
+                <p className="history-hint">
+                  {cart.items.length > 0
+                    ? `Cart has ${cart.itemCount} ${
+                        cart.itemCount === 1 ? "item" : "items"
+                      } (${peso(cart.total)}) ready to add as a follow-up order.`
+                    : "To add a follow-up order, put the items in the cart first, then choose a queued order below."}
+                </p>
+
+                <div className="cart-items">
+                  {historyError && (
+                    <p className="cart-status cart-status--error">
+                      {historyError}
+                    </p>
+                  )}
+                  {historyLoading && orders.length === 0 && (
+                    <p className="cart-status">Loading orders...</p>
+                  )}
+                  {!historyLoading && !historyError && orders.length === 0 && (
+                    <p className="cart-status">No orders to show.</p>
+                  )}
+
+                  {orders.map((order) => (
+                    <div className="history-order" key={order.order_id}>
+                      <div className="history-order-head">
+                        <p className="cart-row-name">#{order.order_number}</p>
+                        <span
+                          className={`history-badge history-badge--${String(
+                            order.status,
+                          ).toLowerCase()}`}
+                        >
+                          {order.status}
+                        </span>
+                      </div>
+                      <p className="cart-row-price">
+                        {order.items
+                          .map((item) => `${item.quantity}x ${item.product}`)
+                          .join(", ")}
+                      </p>
+                      <p className="cart-row-price">
+                        Total {peso(order.total)}
+                      </p>
+
+                      {order.status === "QUEUED" &&
+                        voidTarget !== order.order_id &&
+                        followUpTarget !== order.order_id && (
+                          <div className="history-order-actions">
+                            <button
+                              type="button"
+                              className="followup-btn"
+                              disabled={voidBusy || followUpBusy}
+                              onClick={() => {
+                                resetVoid();
+                                setFollowUpTarget(order.order_id);
+                                setFollowUpError("");
+                                setVoidSuccess("");
+                                setFollowUpSuccess("");
+                              }}
+                            >
+                              Add follow-up
+                            </button>
+                            <button
+                              type="button"
+                              className="void-btn"
+                              disabled={voidBusy || followUpBusy}
+                              onClick={() => {
+                                resetFollowUp();
+                                setVoidTarget(order.order_id);
+                                setVoidReason("");
+                                setVoidError("");
+                                setVoidSuccess("");
+                                setFollowUpSuccess("");
+                              }}
+                            >
+                              Void order
+                            </button>
+                          </div>
+                        )}
+
+                      {followUpTarget === order.order_id && (
+                        <div className="followup-form">
+                          {cart.items.length === 0 ? (
+                            <p className="checkout-status checkout-status--error">
+                              Your cart is empty. Close this window, add the
+                              follow-up items to the cart, then come back.
+                            </p>
+                          ) : (
+                            <p className="cart-row-price">
+                              Add {cart.itemCount}{" "}
+                              {cart.itemCount === 1 ? "item" : "items"} (
+                              {peso(cart.total)}) from the cart to this order?
+                            </p>
+                          )}
+                          {followUpError && (
+                            <p
+                              className="checkout-status checkout-status--error"
+                              role="alert"
+                            >
+                              {followUpError}
+                            </p>
+                          )}
+                          <div className="void-actions">
+                            <button
+                              type="button"
+                              className="followup-confirm-btn"
+                              disabled={followUpBusy || cart.items.length === 0}
+                              onClick={() => handleFollowUp(order.order_id)}
+                            >
+                              {followUpBusy ? "Adding..." : "Confirm follow-up"}
+                            </button>
+                            <button
+                              type="button"
+                              className="void-cancel-btn"
+                              disabled={followUpBusy}
+                              onClick={resetFollowUp}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {voidTarget === order.order_id && (
+                        <div className="void-form">
+                          <input
+                            type="text"
+                            placeholder="Reason for voiding"
+                            aria-label="Reason for voiding"
+                            maxLength={255}
+                            value={voidReason}
+                            disabled={voidBusy}
+                            onChange={(event) => {
+                              setVoidReason(event.target.value);
+                              setVoidError("");
+                            }}
+                          />
+                          {voidError && (
+                            <p
+                              className="checkout-status checkout-status--error"
+                              role="alert"
+                            >
+                              {voidError}
+                            </p>
+                          )}
+                          <div className="void-actions">
+                            <button
+                              type="button"
+                              className="void-confirm-btn"
+                              disabled={voidBusy || !voidReason.trim()}
+                              onClick={() => handleVoid(order.order_id)}
+                            >
+                              {voidBusy ? "Voiding..." : "Confirm void"}
+                            </button>
+                            <button
+                              type="button"
+                              className="void-cancel-btn"
+                              disabled={voidBusy}
+                              onClick={resetVoid}
+                            >
+                              Keep order
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {(voidSuccess || followUpSuccess) && (
+                  <div className="history-footer">
+                    <p
+                      className="checkout-status checkout-status--success"
+                      role="status"
+                    >
+                      {voidSuccess || followUpSuccess}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}
