@@ -308,3 +308,35 @@
     min-width: 580px;
   }
 }
+
+/* Product & category manager */
+.admin-inline-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.admin-inline-form input {
+  flex: 1;
+}
+.admin-delete {
+  background: transparent;
+  color: #b3261e;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+}
+.admin-delete:hover:not(:disabled) {
+  background: #b3261e;
+  color: #fff;
+}
+.admin-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.admin-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}

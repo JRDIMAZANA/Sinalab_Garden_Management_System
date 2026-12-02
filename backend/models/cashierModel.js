@@ -7,7 +7,7 @@ export async function findMenuItems(search = "") {
 
   if (!term) {
     const [rows] = await pool.query(
-      `SELECT ${MENU_COLUMNS} FROM cashierproduct ORDER BY product`,
+      `SELECT ${MENU_COLUMNS} FROM cashierproduct ORDER BY product_id`,
     );
     return rows;
   }
@@ -17,8 +17,16 @@ export async function findMenuItems(search = "") {
     `SELECT ${MENU_COLUMNS}
      FROM cashierproduct
      WHERE product LIKE ? OR category LIKE ?
-     ORDER BY product`,
+     ORDER BY product_id`,
     [like, like],
+  );
+  return rows;
+}
+
+// Categories in the order the admin created them (newest last).
+export async function findCategories() {
+  const [rows] = await pool.query(
+    "SELECT category_id, name FROM categories ORDER BY category_id",
   );
   return rows;
 }
@@ -172,20 +180,35 @@ export async function insertOrderItems(connection, orderId, items) {
 export async function insertQueueEntry(connection, entry) {
   const [result] = await connection.query(
     `INSERT INTO orderqueue
-       (orderNum, tableNum, orderList, status, method)
-     VALUES (?, ?, ?, ?, ?)`,
+       (orderNum, tableNum, orderList, status, method, order_id)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     [
       entry.orderNum,
       entry.tableNum,
       entry.orderList,
       entry.status,
       entry.method,
+      entry.order_id ?? null,
     ],
   );
   return result.insertId;
 }
 
-export async function findQueueEntryByOrderNum(connection, orderNum) {
+// Prefers the exact link (orderqueue.order_id). The daily number alone repeats
+// every day, so it is only the fallback for rows that were never linked.
+export async function findQueueEntryByOrderNum(
+  connection,
+  orderNum,
+  orderId = null,
+) {
+  if (orderId) {
+    const [linked] = await connection.query(
+      "SELECT * FROM orderqueue WHERE order_id = ? ORDER BY orderId DESC LIMIT 1",
+      [orderId],
+    );
+    if (linked[0]) return linked[0];
+  }
+
   const [rows] = await connection.query(
     "SELECT * FROM orderqueue WHERE orderNum = ? ORDER BY orderId DESC LIMIT 1",
     [orderNum],
@@ -208,24 +231,42 @@ export async function clearCart(connection) {
 
 // ---------- Order history and voiding (2.2.2) ----------
 
-export async function findOrders(status = "", limit = 50) {
-  const params = [];
-  let where = "";
+// Each queue row carries the order_id it belongs to. Rows that were never
+// linked fall back to the daily number, which restarts every day, so that
+// fallback is only trusted for today's orders.
+const KITCHEN_STATUS = `COALESCE(
+  (SELECT q.status FROM orderqueue q
+   WHERE q.order_id = o.order_id
+   ORDER BY q.orderId DESC LIMIT 1),
+  CASE WHEN o.order_date = ? THEN (
+    SELECT q.status FROM orderqueue q
+    WHERE q.order_id IS NULL AND q.orderNum = o.order_seq
+    ORDER BY q.orderId DESC LIMIT 1
+  ) END
+)`;
 
-  if (status) {
-    where = "WHERE status = ?";
-    params.push(status);
+// status "QUEUED" = still waiting in the kitchen queue (pending).
+// status "VOIDED" = voided orders. Anything else = every order.
+export async function findOrders(status = "", limit = 50, today = "") {
+  let where = "1 = 1";
+  if (status === "QUEUED") {
+    where =
+      "status = 'QUEUED' AND (kitchen_status IS NULL OR LOWER(kitchen_status) = 'pending')";
+  } else if (status === "VOIDED") {
+    where = "status = 'VOIDED'";
   }
 
-  params.push(limit);
-
   const [rows] = await pool.query(
-    `SELECT order_id, order_number, order_date, order_seq, status, subtotal, total
-     FROM orders
-     ${where}
+    `SELECT * FROM (
+       SELECT o.order_id, o.order_number, o.order_date, o.order_seq,
+              o.status, o.subtotal, o.total,
+              ${KITCHEN_STATUS} AS kitchen_status
+       FROM orders o
+     ) AS history
+     WHERE ${where}
      ORDER BY order_id DESC
      LIMIT ?`,
-    params,
+    [today, limit],
   );
   return rows;
 }

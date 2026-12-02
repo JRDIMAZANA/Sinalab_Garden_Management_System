@@ -5,6 +5,7 @@ const cashierRoutes = express.Router();
 
 // Menu
 cashierRoutes.get("/all", cashierController.fetchAllMenu);
+cashierRoutes.get("/categories", cashierController.fetchCategories);
 
 // Cart
 cashierRoutes.get("/cart", cashierController.fetchCart);

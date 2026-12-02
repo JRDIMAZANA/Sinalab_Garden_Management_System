@@ -22,6 +22,14 @@ export const fetchAllMenu = async (req, res) => {
   }
 };
 
+export const fetchCategories = async (req, res) => {
+  try {
+    res.status(200).json(await cashierServices.fetchCategories());
+  } catch (error) {
+    sendError(res, error, "Failed to fetch categories");
+  }
+};
+
 export const fetchCart = async (req, res) => {
   try {
     const cart = await cashierServices.fetchCart();
