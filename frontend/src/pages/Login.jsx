@@ -37,9 +37,6 @@ export default function Login() {
   return (
     <main className="login-page">
       <section className="login-card">
-        <div className="login-mark" aria-hidden="true">
-          SG
-        </div>
         <p className="login-eyebrow">Sinalab Garden Management System</p>
         <h1>Welcome back</h1>
         <p className="login-description">

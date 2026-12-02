@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, responseError } from "../auth/api.js";
+import ProductCategoryManager from "../components/ProductCategoryManager.jsx";
 import "../auth.css";
 
 const SYSTEMS = [
@@ -190,6 +191,8 @@ export default function AdminDashboard() {
           </div>
         )}
       </section>
+
+      <ProductCategoryManager />
     </main>
   );
 }

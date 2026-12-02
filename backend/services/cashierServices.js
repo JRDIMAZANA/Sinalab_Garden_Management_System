@@ -121,6 +121,14 @@ export const fetchAllMenu = async (search = "") => {
   return menuItems.map(mapMenuRow);
 };
 
+export const fetchCategories = async () => {
+  const rows = await cashierModel.findCategories();
+  return rows.map((row) => ({
+    category_id: Number(row.category_id),
+    name: row.name,
+  }));
+};
+
 export const fetchCart = async () => {
   const rows = await cashierModel.findCartItems();
   return groupCartRows(rows);
@@ -218,6 +226,7 @@ export const checkout = async (payload = {}) => {
         const queueEntry = await cashierModel.findQueueEntryByOrderNum(
           connection,
           existingOrder.order_seq,
+          existingOrder.order_id,
         );
 
         await connection.commit();
@@ -260,6 +269,7 @@ export const checkout = async (payload = {}) => {
 
     await cashierModel.insertQueueEntry(connection, {
       orderNum: orderSeq,
+      order_id: orderId,
       tableNum,
       orderList,
       status: "pending",
@@ -356,11 +366,26 @@ function parseVoidReason(value) {
   return reason;
 }
 
+// What the cashier sees on each order: QUEUED while the kitchen has not
+// started, then PREPARING / TO SERVE / COMPLETED, or VOIDED.
+function historyStage(order) {
+  if (order.status === "VOIDED") return "VOIDED";
+  const kitchen = String(order.kitchen_status || "")
+    .trim()
+    .toLowerCase();
+  if (!kitchen || kitchen === "pending") return order.status;
+  return kitchen.toUpperCase();
+}
+
 export const fetchOrderHistory = async (query = {}) => {
   const status = parseHistoryStatus(query.status);
   const limit = parseHistoryLimit(query.limit);
 
-  const orders = await cashierModel.findOrders(status, limit);
+  const orders = await cashierModel.findOrders(
+    status,
+    limit,
+    formatDate(new Date()),
+  );
   const itemRows = await cashierModel.findOrderItemsByOrderIds(
     orders.map((order) => order.order_id),
   );
@@ -374,6 +399,7 @@ export const fetchOrderHistory = async (query = {}) => {
 
   return orders.map((order) => ({
     ...mapOrder(order, itemsByOrder.get(order.order_id) || []),
+    stage: historyStage(order),
     order_date: order.order_date,
   }));
 };
@@ -411,6 +437,7 @@ export const voidOrder = async (orderIdInput, payload = {}) => {
     const queueEntry = await cashierModel.findQueueEntryByOrderNum(
       connection,
       order.order_seq,
+      order.order_id,
     );
 
     if (queueEntry && String(queueEntry.status).toLowerCase() !== "pending") {
@@ -480,6 +507,7 @@ export const addFollowUpOrder = async (orderIdInput) => {
     const queueEntry = await cashierModel.findQueueEntryByOrderNum(
       connection,
       order.order_seq,
+      order.order_id,
     );
 
     if (queueEntry && String(queueEntry.status).toLowerCase() !== "pending") {

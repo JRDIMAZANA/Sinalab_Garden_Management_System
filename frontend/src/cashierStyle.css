@@ -661,6 +661,22 @@ a.tappable-card {
   color: var(--clay);
 }
 
+/* Once the kitchen has taken the order it is no longer "queued" */
+.history-badge--preparing {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.history-badge--to-serve {
+  background-color: #dcf2d5;
+  color: var(--fern-dark);
+}
+
+.history-badge--completed {
+  background-color: var(--seedling);
+  color: var(--muted);
+}
+
 .void-form {
   display: grid;
   gap: 8px;
@@ -832,29 +848,384 @@ a.tappable-card {
   cursor: not-allowed;
 }
 
-/* ---------- Small screens ---------- */
-@media (max-width: 560px) {
-  header {
-    padding-block: 16px;
-  }
-
-  header > h1 {
-    font-size: 0.9rem;
-  }
-
-  .menu-items {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-
-  .card-body {
-    padding: 10px 10px 14px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* One block per category; a new category is just another block at the end. */
+.menu-category {
+  margin-bottom: 36px;
+}
+
+.menu-category > h2 {
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--canopy);
+}
+
+/* =====================================================================
+   Responsive layout: phone, tablet, touch
+   Phone  : up to 560px  (2 columns, dialogs slide up as a bottom sheet)
+   Tablet : 561px-1023px (3-4 columns, roomier dialogs)
+   ===================================================================== */
+
+/* ---------- Basics for every touch screen ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  max-width: 100%;
+}
+
+button,
+a.tappable-card,
+.cart-trigger {
+  touch-action: manipulation;
+}
+
+/* Keep content clear of notches and rounded corners (landscape too) */
+header,
+nav {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+header {
+  padding-top: max(22px, env(safe-area-inset-top));
+}
+
+.cart-container {
+  max-height: 80vh;
+  max-height: 80dvh;
+}
+
+.cart-items {
+  overscroll-behavior: contain;
+}
+
+.cart-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Finger-sized controls (tablets and phones) ---------- */
+@media (pointer: coarse) {
+  .cart-trigger,
+  a.clickable {
+    width: 48px;
+    height: 48px;
+  }
+
+  nav input[type="search"],
+  nav > .nav-search button {
+    height: 46px;
+  }
+
+  .close-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .qty-controls {
+    gap: 8px;
+  }
+
+  .qty-controls button {
+    width: 42px;
+    height: 42px;
+    font-size: 1.3rem;
+  }
+
+  .remove-btn {
+    padding: 10px 0;
+  }
+
+  .checkout-field select,
+  .checkout-field input,
+  .void-form input {
+    height: 46px;
+  }
+
+  .checkout-btn {
+    padding: 16px;
+  }
+
+  .void-btn,
+  .followup-btn {
+    min-height: 42px;
+    padding: 8px 18px;
+  }
+
+  .void-confirm-btn,
+  .void-cancel-btn,
+  .followup-confirm-btn {
+    min-height: 46px;
+  }
+
+  /* hover shadows stick after a tap on touch screens */
+  .card:hover {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+
+  .card--added:hover {
+    border-color: var(--fern);
+    box-shadow: 0 0 0 1px var(--fern);
+  }
+
+  a.tappable-card:active .card-body {
+    background-color: var(--seedling);
+  }
+}
+
+/* ---------- Tablet ---------- */
+@media (min-width: 561px) and (max-width: 1023px) {
+  :root {
+    --gutter: 3%;
+  }
+
+  nav {
+    padding-block: 14px;
+  }
+
+  nav > .nav-search {
+    max-width: 560px;
+  }
+
+  nav input[type="search"],
+  .checkout-field input,
+  .checkout-field select,
+  .void-form input {
+    font-size: 1rem;
+  }
+
+  #category {
+    width: 94%;
+    padding: 28px 0 56px;
+  }
+
+  .menu-items {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 18px;
+  }
+
+  .cart-container {
+    max-width: 540px;
+    max-height: 88vh;
+    max-height: 88dvh;
+  }
+
+  .cart-header,
+  .checkout-ctn,
+  .history-footer {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .cart-items,
+  .history-filter,
+  .history-hint {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+/* ---------- Phone ---------- */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --gutter: 4%;
+  }
+
+  header {
+    gap: 8px;
+    padding-bottom: 14px;
+    padding-top: max(14px, env(safe-area-inset-top));
+  }
+
+  header > p {
+    font-size: 1.05rem;
+  }
+
+  header > h1 {
+    font-size: 0.85rem;
+  }
+
+  nav {
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  nav > .nav-search {
+    max-width: none;
+    gap: 6px;
+  }
+
+  nav input[type="search"] {
+    padding: 0 12px;
+    font-size: 1rem; /* 16px stops iOS from zooming into the field */
+  }
+
+  nav > .nav-search button {
+    padding: 0 14px;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  #category {
+    width: 92%;
+    padding: 18px 0 40px;
+  }
+
+  #category > h1 {
+    margin-bottom: 14px;
+    font-size: 1.4rem;
+  }
+
+  .menu-category {
+    margin-bottom: 26px;
+  }
+
+  .menu-category > h2 {
+    margin-bottom: 12px;
+    font-size: 1.2rem;
+  }
+
+  .menu-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    border-radius: 14px;
+  }
+
+  .card-body {
+    padding: 8px 8px 12px;
+  }
+
+  .card-body img {
+    aspect-ratio: 1 / 1;
+  }
+
+  .card-body h3 {
+    margin-top: 10px;
+    font-size: 0.98rem;
+  }
+
+  .card-hint {
+    margin-top: 6px;
+  }
+
+  /* Cart and order history open as a bottom sheet */
+  .cart-overlay {
+    align-items: flex-end;
+  }
+
+  .cart-container {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .cart-overlay.open .cart-container {
+    animation: sheet-up 0.22s ease-out;
+  }
+
+  .cart-header {
+    padding: 14px 16px;
+  }
+
+  .cart-items {
+    padding: 4px 16px;
+  }
+
+  .checkout-ctn {
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .history-filter,
+  .history-hint {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .history-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .checkout-field select,
+  .checkout-field input,
+  .void-form input {
+    font-size: 1rem;
+  }
+
+  .checkout-field select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .history-order-actions {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+  .menu-items {
+    gap: 10px;
+  }
+
+  .card-body h3 {
+    font-size: 0.92rem;
+  }
+
+  nav > .nav-search button {
+    padding: 0 12px;
+  }
+}
+
+/* Phones turned sideways: very little height, so let dialogs use it all */
+@media (max-height: 500px) and (orientation: landscape) {
+  .cart-overlay {
+    align-items: center;
+  }
+
+  .cart-container {
+    min-height: 0;
+    max-height: 96vh;
+    max-height: 96dvh;
+    border-radius: 16px;
+  }
+
+  header {
+    padding-block: 10px;
   }
 }

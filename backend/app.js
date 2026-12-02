@@ -6,6 +6,7 @@ import queueRoutes from "./routes/queueRoutes.js";
 import employeeRoutes from "./routes/employeeRoutes.js";
 import employeeAccountRoutes from "./routes/employeeAccountRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import adminProductRoutes from "./routes/adminProductRoutes.js";
 import { authenticateToken, authorizeSystem } from "./services/authServices.js";
 
 const app = express();
@@ -43,6 +44,14 @@ app.use(
   authenticateToken,
   authorizeSystem("manager"),
   employeeAccountRoutes,
+);
+
+// Admin-only: add/remove products and categories.
+app.use(
+  "/admin",
+  authenticateToken,
+  authorizeSystem("admin"),
+  adminProductRoutes,
 );
 
 app.get("/health", (_req, res) =>
