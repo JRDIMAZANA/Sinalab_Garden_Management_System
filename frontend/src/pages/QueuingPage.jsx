@@ -1,5 +1,6 @@
 import "../queueStyle.css"; 
 import { useState, useEffect } from 'react';
+import { apiFetch } from "../auth/api.js";
 
 const QueuingPage = () => {
     const [orders, setOrders] = useState([]);
@@ -11,7 +12,7 @@ const QueuingPage = () => {
 
     const fetchOrders = async () => {
         try {
-            const response = await fetch('http://localhost:3000/orderqueue/all');
+            const response = await apiFetch('/orderqueue/all');
             if (!response.ok) throw new Error(response.status);
             let result = await response.json(); 
             
@@ -66,7 +67,7 @@ const QueuingPage = () => {
         if (!selectedOrder) return;
 
         try {
-            const response = await fetch(`http://localhost:3000/orderqueue/${selectedOrder.orderId}`, {
+            const response = await apiFetch(`/orderqueue/${selectedOrder.orderId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: nextStatusText }),
