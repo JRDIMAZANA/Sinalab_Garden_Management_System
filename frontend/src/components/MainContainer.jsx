@@ -1,13 +1,16 @@
 
 import { useState, useEffect } from "react";
 
-const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
+const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
 
   const [time, setTime] = useState(new Date());
-  const [date, setDate] = useState("");
-  const [employee, setEmployee] = useState("");
 
-  // REAL-TIME CLOCK
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const [selectedEmployees, setSelectedEmployees] = useState([]);
+
+
   useEffect(() => {
     const timer = setInterval(() => {
       setTime(new Date());
@@ -16,68 +19,128 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // FILTER
+
+  const employeesList = [
+    ...new Map(
+      data.map((employee) => [
+        employee.Employee_ID,
+        employee
+      ])
+    ).values()
+  ];
+
+
+  const toggleEmployee = (id) => {
+    setSelectedEmployees((previous) =>
+      previous.includes(String(id))
+        ? previous.filter((employeeId) => employeeId !== String(id))
+        : [...previous, String(id)]
+    );
+  };
+
+
   const filteredData = data.filter((employees) => {
 
-    const matchesDate =
-      !date || employees.Date === date;
+    const matchesStartDate =
+      !startDate || employees.Date >= startDate;
+
+    const matchesEndDate =
+      !endDate || employees.Date <= endDate;
 
     const matchesEmployee =
-      !employee || String(employees.Employee_ID) === employee;
+      selectedEmployees.length === 0 ||
+      selectedEmployees.includes(String(employees.Employee_ID));
 
-    return matchesDate && matchesEmployee;
+    return matchesStartDate && matchesEndDate && matchesEmployee;
+  })
+  .sort((a, b) => {
+
+    const dateA = new Date(`${a.Date}T${a.TimeIn}`);
+    const dateB = new Date(`${b.Date}T${b.TimeIn}`);
+
+    return dateB - dateA;
   });
+
+
+  const clearFilters = () => {
+    setStartDate("");
+    setEndDate("");
+    setSelectedEmployees([]);
+  };
 
   return (
     <>
       <h1 className="h1">Attendance System Tab</h1>
 
-      <article id="Selection">
 
-        {/* DATE SELECTOR */}
+      <div id="FilterContainer">
         <div className="Selector">
+          <label>Start Date</label>
           <input
             className="input"
             type="date"
-            name="Calendar"
-            id="calendar"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
           />
         </div>
 
-        {/* EMPLOYEE SELECTOR */}
         <div className="Selector">
-          <select
+          <label>End Date</label>
+          <input
             className="input"
-            name="Employee Name"
-            id="employee_selection"
-            value={employee}
-            onChange={(e) => setEmployee(e.target.value)}
-          >
-            <option value="">Select Employee</option>
-
-            {data.map((employees) => (
-              <option
-                key={employees.Employee_ID}
-                value={employees.Employee_ID}
-              >
-                {employees.Employee_Name}
-              </option>
-            ))}
-          </select>
+            type="date"
+            min={startDate || undefined}
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
         </div>
 
-        {/* REAL-TIME CLOCK */}
+
         <div className="Selector">
-          {time.toLocaleTimeString()}
+          <label>Select Employees</label>
+          <details className="EmployeeDropdown">
+            <summary>
+              {selectedEmployees.length === 0
+                ? "All Employees"
+                : `${selectedEmployees.length} Employee(s) Selected`}
+            </summary>
+
+            <div className="EmployeeDropdownList">
+              {employeesList.map((employee) => (
+                <label
+                  key={employee.Employee_ID}
+                  className="EmployeeOption">
+                  <input
+                    type="checkbox"
+                    checked={selectedEmployees.includes(
+                      String(employee.Employee_ID)
+                    )}
+                    onChange={() => toggleEmployee(employee.Employee_ID)}
+                  />
+                  
+                  {employee.Employee_Name}
+                </label>
+              ))}
+
+              {employeesList.length === 0 && (
+              <p>No employees available.</p>
+              )}
+            </div>
+          </details>
+        </div>
+          <div className="Selector Clock">
+            <label>Current Time</label>
+            <h3>{time.toLocaleTimeString()}</h3>
+          </div>
         </div>
 
-      </article>
 
-      {/* ATTENDANCE TABLE */}
+        <div className="button_container">
+          <button className="button" onClick={clearFilters}> Clear Filters </button>
+        </div>
+
+
       <table className="table" id="MainTable">
-
         <thead>
           <tr>
             <th className="th">Employee_ID</th>
@@ -89,8 +152,10 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
 
         <tbody>
           {filteredData.length > 0 ? (
-            filteredData.map((employees) => (
-              <tr key={employees.Employee_ID}>
+            filteredData.map((employees, index) => (
+              <tr
+                key={`${employees.Employee_ID}-${employees.Date}-${employees.TimeIn}-${index}`}
+              >
                 <td className="td">{employees.Employee_ID}</td>
                 <td className="td">{employees.Employee_Name}</td>
                 <td className="td">{employees.TimeIn}</td>
@@ -107,18 +172,9 @@ const MainContainer = ({ data, onLogout, onQrRegistration, onQrScan }) => {
         </tbody>
 
       </table>
-
-      {/* BUTTONS */}
-      <div>
-        <button className="button" onClick={onQrScan}>
-          Qr Scan
-        </button>
-        <button className="button" onClick={onQrRegistration}>
-          Qr Registration
-        </button>
-        <button className="button" onClick={onLogout}>
-          Logout
-        </button>
+      <div className="button_container">
+        <button className="button" onClick={onQrScan}> QR Scan </button>
+        <button className="button" onClick={onQrRegistration}> QR Registration </button>
       </div>
     </>
   );

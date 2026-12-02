@@ -5,7 +5,6 @@ export const fetchAllEmployees = async () => {
     return rows;
 };
 
-// Find employee Name
 export const findEmployeeByName = async (employee) => {
     const [rows] = await pool.query("SELECT * FROM employee WHERE Employee_Name = ?",
         [employee.Employee_Name]
@@ -13,7 +12,6 @@ export const findEmployeeByName = async (employee) => {
     return rows;
 };
 
-// Find employee ID
 export const findEmployeeById = async (Employee_ID) => {
     const [rows] = await pool.query("SELECT * FROM employee WHERE Employee_ID = ?", 
         [Employee_ID]
@@ -21,10 +19,6 @@ export const findEmployeeById = async (Employee_ID) => {
     return rows;
 };
 
-
-
-
-//Insert employee
 export const insert = async (employee) => {
     const [result] = await pool.query(
         `INSERT INTO employee
@@ -59,8 +53,6 @@ export const findAttendanceToday = async (Employee_ID) => {
     return rows;
 };
 
-
-//Update employee
 export const update = async (employee) => {
     const [result] = await pool.query(
         "UPDATE employee SET Employee_Name = ? WHERE Employee_ID = ?",
@@ -70,7 +62,6 @@ export const update = async (employee) => {
     return result.affectedRows;
 };
 
-//Remove employee
 export const remove = async (Employee_ID) => {
     const [result] = await pool.query(
         "DELETE FROM employee WHERE Employee_ID = ?",
