@@ -1,4 +1,4 @@
-import "../queueStyle.css";
+import "../queueStyle.css"; 
 import QueuingContainer from '../components/QueuingContainer';
 import { useState, useEffect } from 'react';
 
@@ -6,7 +6,6 @@ const QueuingPage = () => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     
-    // Modal State
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [nextStatusText, setNextStatusText] = useState("");
@@ -18,9 +17,7 @@ const QueuingPage = () => {
             const result = await response.json(); 
             
             setData(prevData => {
-                if (JSON.stringify(prevData) === JSON.stringify(result)) {
-                    return prevData; 
-                }
+                if (JSON.stringify(prevData) === JSON.stringify(result)) return prevData;
                 return result; 
             });
         } catch (e) {
@@ -31,25 +28,19 @@ const QueuingPage = () => {
     };
 
     useEffect(() => {
-        fetchOrders();
-
-        const intervalId = setInterval(() => {
-            fetchOrders();
-        }, 3000); 
-
+        fetchOrders(); 
+        const intervalId = setInterval(fetchOrders, 3000); 
         return () => clearInterval(intervalId);
     }, []);
 
     const handleUpdateClick = (order) => {
         const currentStatus = String(order.status || "").toLowerCase().trim();
-        
         const statusMap = {
             "pending": "preparing",
             "preparing": "to serve",
             "to serve": "completed",
             "completed": "completed"
         };
-
         const nextStatus = statusMap[currentStatus] || "preparing";
 
         setSelectedOrder(order);
@@ -68,8 +59,7 @@ const QueuingPage = () => {
             });
 
             if (!response.ok) throw new Error("Failed to update");
-
-            await fetchOrders();
+            await fetchOrders(); 
             
         } catch (e) {
             console.error("Error updating order:", e.message);
@@ -86,7 +76,6 @@ const QueuingPage = () => {
         <>
             <QueuingContainer data={data} onUpdateClick={handleUpdateClick} />
 
-            {}
             {modalOpen && selectedOrder && (
                 <div className="modal-overlay">
                     <div className="modal-content">
@@ -95,6 +84,10 @@ const QueuingPage = () => {
                             Are you sure you want to change the status of <strong>Order #{selectedOrder.orderNum || selectedOrder.orderId}</strong> from 
                             <span className="status-badge"> {selectedOrder.status || "Unknown"} </span> to 
                             <span className="status-badge status-badge--next"> {nextStatusText} </span>?
+                            <br /><br />
+                            <span style={{ fontSize: '0.85rem', color: '#666' }}>
+                                Order was placed at: {selectedOrder.placedAt ? new Date(selectedOrder.placedAt).toLocaleTimeString() : "Unknown"}
+                            </span>
                         </p>
                         <div className="modal-actions">
                             <button className="btn-cancel" onClick={() => setModalOpen(false)}>

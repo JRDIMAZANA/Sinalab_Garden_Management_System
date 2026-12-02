@@ -227,6 +227,31 @@ body {
     background-color: var(--fern-dark);
 }
 
+.card-pending { 
+    background-color: #fff9e6; 
+    border-color: #e8b03a; 
+}
+.card-pending button { background-color: #e8b03a; color: #ffffff; }
+
+.card-preparing { 
+    background-color: #e6f0f9; 
+    border-color: #5b92b8; 
+}
+.card-preparing button { background-color: #5b92b8; color: #ffffff; }
+
+.card-to-serve { 
+    background-color: #e5f2df; 
+    border-color: #8dbf7a; 
+}
+.card-to-serve button { background-color: #2e6240; color: #ffffff; }
+
+.card-completed { 
+    background-color: #f0f0f0; 
+    border-color: #cccccc; 
+    opacity: 0.7; 
+}
+.card-completed button { background-color: #999999; color: #ffffff; }
+
 /* Animations */
 @keyframes fadeIn {
     from { opacity: 0; }
