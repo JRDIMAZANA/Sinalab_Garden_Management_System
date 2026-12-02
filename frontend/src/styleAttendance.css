@@ -1,145 +1,663 @@
-/* Universal Style */
-*{
-  margin: 0;
-  padding: 0;
+:root {
+    --canopy: #1f3a2a;
+    --fern: #2e6240;
+    --fern-dark: #234c32;
+    --leaf: #8dbf7a;
+    --lichen: #edf2e7;
+    --paper: #fbfdf8;
+    --seedling: #e3ebda;
+    --line: #d3ddc8;
+    --ink: #1e2a20;
+    --muted: #5a6657;
+    --marigold: #e8b03a;
 }
 
 
-.h1{
-  text-align: center;
-  margin: 20px;
-  padding: 20px;
-  background-color: rgb(133, 255, 133);
-  border-radius: 5px;
-  border: 2px solid black;
-  font-size: xx-large;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Figtree", "Segoe UI", Arial, sans-serif;
+    background-color: var(--lichen);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+button,
+input,
+select {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid var(--fern);
+    outline-offset: 2px;
+}
+
+
+.h1 {
+    text-align: center;
+    margin: 20px auto;
+    padding: 22px;
+    width: 95%;
+    background-color: var(--canopy);
+    color: var(--paper);
+    border-radius: 12px;
+    border: 1px solid var(--fern-dark);
+    font-size: xx-large;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 12px rgba(31, 58, 42, 0.12);
+}
+
+.h2 {
+    text-align: center;
+    margin: 20px auto;
+    padding: 12px;
+    width: 95%;
+    border-radius: 10px;
+    font-size: xx-large;
+    font-weight: 500;
+    color: var(--canopy);
+    background-color: var(--seedling);
+    border: 1px solid var(--line);
+}
+
+
+.table {
+    width: 97%;
+    margin: 25px auto;
+    border-collapse: collapse;
+    border: 1px solid var(--line);
+    background-color: var(--paper);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(31, 58, 42, 0.08);
+}
+
+.th {
+    padding: 14px;
+    background-color: var(--fern);
+    color: white;
+    border: 1px solid var(--fern-dark);
+    text-align: center;
+    font-weight: 600;
+}
+
+.td {
+    padding: 13px;
+    background-color: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    text-align: center;
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover .td {
+    background-color: var(--seedling);
+}
+
+
+.button {
+    padding: 12px 35px;
+    margin: 10px;
+    border-radius: 8px;
+    background-color: var(--fern);
+    border: 1px solid var(--fern);
+    color: white;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.button:hover {
+    background-color: var(--fern-dark);
+    border-color: var(--fern-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(31, 58, 42, 0.15);
+}
+
+.button:active {
+    transform: scale(0.97);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.button_container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 20px;
+    gap: 20px;
+}
+
+
+.input {
+    display: block;
+    width: 230px;
+    max-width: 100%;
+    padding: 12px;
+    margin: 15px auto;
+    border-radius: 8px;
+    background-color: white;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-size: 15px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.input::placeholder {
+    color: var(--muted);
+}
+
+.input:focus {
+    border-color: var(--fern);
+    box-shadow: 0 0 5px rgba(46, 98, 64, 0.2);
+}
+
+
+#Selection {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    width: 100%;
+    padding: 15px;
+}
+
+.Selector {
+    color: var(--canopy);
+    font-weight: 600;
+}
+
+.Selector label {
+    display: block;
+    text-align: center;
+    color: var(--canopy);
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+
+#EmployeeSelection {
+    width: 95%;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(31, 58, 42, 0.06);
+}
+
+#EmployeeSelection h3 {
+    text-align: center;
+    margin-bottom: 15px;
+    color: var(--canopy);
+    font-size: 1.2rem;
+}
+
+.EmployeeDropdown {
+    position: relative;
+    width: 300px;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.EmployeeDropdown summary {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.EmployeeDropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+.EmployeeDropdown summary::after {
+    content: "▼";
+    font-size: 12px;
+    color: var(--fern);
+}
+
+.EmployeeDropdown[open] summary {
+    border-color: var(--fern);
+    border-radius: 8px 8px 0 0;
+}
+
+.EmployeeDropdown[open] summary::after {
+    content: "▲";
+}
+
+.EmployeeDropdownList {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 8px;
+    z-index: 100;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.EmployeeOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.EmployeeOption:hover {
+    background-color: var(--seedling);
+}
+
+.EmployeeOption input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--fern);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+#EmployeeSelection p {
+    text-align: center;
+    margin: 15px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+
+#LoginForm {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 90%;
+    max-width: 450px;
+    margin: 50px auto;
+    padding: 30px;
+    border-radius: 15px;
+    border: 1px solid var(--line);
+    background-color: var(--paper);
+    box-shadow: 0 5px 18px rgba(31, 58, 42, 0.12);
+}
+
+#Name_Registration {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px auto;
+}
+
+#Name_Registration .input {
+    margin: 0;
+    width: 300px;
+}
+
+#Name_Registration .button {
+    margin: 0;
+    white-space: nowrap;
+}
+
+#loginbutton {
+    background-color: var(--fern);
+    color: white;
+    border: 1px solid var(--fern);
+}
+
+#loginbutton:hover {
+    background-color: var(--fern-dark);
+    border-color: var(--fern-dark);
+}
+
+#loginText {
+    background-color: var(--paper);
+    color: var(--canopy);
+}
+
+
+select {
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: white;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+select:focus {
+    border-color: var(--fern);
+    outline: none;
+}
+
+
+.warning-message {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffe69c;
+    padding: 12px;
+    margin: 15px auto;
+    text-align: center;
+    border-radius: 8px;
+    width: 90%;
+}
+
+.warning-message .button {
+    margin: 5px;
 }
 
 
 
-.table{
-  width: 97%;
-  margin: 20px auto;
-  border-collapse: collapse;
-  border: 2px solid black;
+.popup-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
 }
 
-.th{
-  padding: 10px;
-  margin: 40px, auto;
-  border-radius: 5px;
-  background-color: lightgreen;
-  border: 2px solid black;
-  text-align: center;
-  justify-content: center;
+.popup-box {
+    background: var(--paper);
+    color: var(--ink);
+    padding: 25px;
+    width: 350px;
+    max-width: 90%;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
 }
 
-.td{
-  padding: 10px;
-  margin: 20px, auto;
-  border-radius: 5px;
-  background-color: lightyellow;
-  border: 2px solid black;
-  text-align: center;
-}
-
-
-
-.button_container{
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 20px;
-  gap: 100px;
-}
-
-button:hover{
-  background-color: green;
+.popup-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
 }
 
 
+@media screen and (max-width: 768px) {
 
-.button{
-  padding: 11px 90px;
-  margin: 20px auto;
-  border-radius: 5px;
-  background-color: lightgreen;
-  border: 2px solid black;
-  display: block;
+    .h1 {
+        font-size: x-large;
+        padding: 15px;
+    }
+
+    .h2 {
+        font-size: x-large;
+    }
+
+    .table {
+        width: 98%;
+        font-size: 13px;
+    }
+
+    .th,
+    .td {
+        padding: 8px 5px;
+    }
+
+    #Selection {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .button_container {
+        gap: 5px;
+    }
+
+    .button {
+        padding: 10px 20px;
+    }
+
+    #LoginForm {
+        margin: 30px auto;
+        padding: 20px;
+    }
 }
 
-.h2{
-  text-align: center;
-  margin: 20px;
-  padding: 1px;
-  border-radius: 5px;
-  font-size: xx-large;
-  background-color: lightgreen;
-}
+@media screen and (max-width: 480px) {
 
-.input{
-  display: block;
-  padding: 10px;
-  margin: 20px auto;
-  border-radius: 5px;
-  background-color: white;
-  border: 2px solid black;
-}
+    .h1 {
+        font-size: large;
+        padding: 15px;
+    }
 
+    .h2 {
+        font-size: large;
+    }
 
-#Selection{
-display: flex;
-justify-content: center;
-align-items: center;
-gap: 20px;
-width: 100%;
-}
+    .table {
+        font-size: 11px;
+    }
 
-.Selector{
-  color: darkgreen;
+    .th,
+    .td {
+        padding: 6px 3px;
+    }
 
+    .input {
+        width: 90%;
+    }
 
-}
+    .button_container {
+        flex-direction: column;
+        gap: 5px;
+    }
 
-#LoginForm{
-justify-content: center;
-align-items: center;
-border-radius: 20px;
-border-color: black;
-background-color: lightgreen;
-height: auto;
-}
+    .button_container .button {
+        width: 90%;
+        max-width: 300px;
+    }
 
-#Name_Registration{
-  display: flex;
-  justify-content: center;
-  margin: 0px;
-}
+    #Name_Registration {
+        flex-direction: column;
+        width: 90%;
+    }
 
-#loginbutton{
-  background-color: white;
-}
+    #Name_Registration .input {
+        width: 100%;
+    }
 
-#loginbutton:hover{
-  background-color: darkgreen;
-}
+    #Name_Registration .button {
+        width: 100%;
+    }
 
-#loginText{
-  background-color: white ;
+    .EmployeeDropdown {
+        width: 100%;
+    }
 }
 
 
 
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
 
 
 
 
 
+#FilterContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 25px;
+    width: 95%;
+    margin: 25px auto;
+    padding: 20px;
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(31, 58, 42, 0.06);
+}
+
+#FilterContainer .Selector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 180px;
+}
+
+#FilterContainer .Selector label {
+    display: block;
+    text-align: center;
+    color: var(--canopy);
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+#FilterContainer .input {
+    margin: 8px 0 0;
+}
+
+#FilterContainer .EmployeeDropdown {
+    width: 230px;
+    max-width: 100%;
+    margin-top: 8px;
+}
+
+#FilterContainer .Clock h3 {
+    margin-top: 8px;
+    padding: 10px;
+    color: var(--fern);
+    background-color: var(--seedling);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 150px;
+    text-align: center;
+}
+
+
+.EmployeeDropdown {
+    position: relative;
+}
+
+.EmployeeDropdown summary {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.EmployeeDropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+.EmployeeDropdown summary::after {
+    content: "▼";
+    font-size: 12px;
+    color: var(--fern);
+}
+
+.EmployeeDropdown[open] summary {
+    border-color: var(--fern);
+    border-radius: 8px 8px 0 0;
+}
+
+.EmployeeDropdown[open] summary::after {
+    content: "▲";
+}
+
+.EmployeeDropdownList {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 8px;
+    z-index: 100;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.EmployeeOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.EmployeeOption:hover {
+    background-color: var(--seedling);
+}
+
+.EmployeeOption input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--fern);
+    cursor: pointer;
+    flex-shrink: 0;
+}
 
 
 
+@media screen and (max-width: 768px) {
+    #FilterContainer {
+        flex-direction: column;
+        gap: 15px;
+    }
 
+    #FilterContainer .Selector {
+        width: 100%;
+    }
 
-
-
-
+    #FilterContainer .EmployeeDropdown {
+        width: 230px;
+    }
+}

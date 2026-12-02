@@ -8,16 +8,12 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-
-    // Keep the latest callback without restarting the camera.
     const attendanceCallbackRef = useRef(onAttendanceUpdated);
 
     useEffect(() => {
         attendanceCallbackRef.current = onAttendanceUpdated;
     }, [onAttendanceUpdated]);
-
     useEffect(() => {
-
         let stream;
         let animationFrame;
         let isMounted = true;
@@ -26,10 +22,8 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
         let lastScannedCode = null;
 
         const startScanner = async () => {
-
             try {
                 setMessage("Opening webcam...");
-
                 stream = await navigator.mediaDevices.getUserMedia({
                     video: true,
                     audio: false
@@ -41,12 +35,9 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
                 }
 
                 const video = videoRef.current;
-
                 video.srcObject = stream;
                 await video.play();
-
                 if (!isMounted) return;
-
                 setMessage("Camera active. Looking for QR codes...");
 
                 const canvas = canvasRef.current;
@@ -55,21 +46,17 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
                 });
 
                 const scanFrame = async (timestamp) => {
-
                     if (!isMounted) return;
-
                     if (
                         !isProcessing &&
                         video.readyState >= 2 &&
                         video.videoWidth > 0 &&
                         timestamp - lastScanTime >= 150
                     ) {
-
                         lastScanTime = timestamp;
 
                         canvas.width = video.videoWidth;
                         canvas.height = video.videoHeight;
-
                         context.drawImage(
                             video,
                             0,
@@ -95,18 +82,13 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
                         );
 
                         if (code && code.data) {
-
                             if (code.data !== lastScannedCode) {
-
                                 isProcessing = true;
                                 lastScannedCode = code.data;
-
                                 setMessage(
                                     "QR detected! Employee ID: " + code.data
                                 );
-
                                 try {
-
                                     const response = await fetch(
                                         "http://127.0.0.1:3000/employee/scan",
                                         {
@@ -119,20 +101,17 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
                                             })
                                         }
                                     );
-
                                     const result = await response.json();
                                     if (!response.ok) {
                                         throw new Error(
                                             result.error || "Attendance failed"
                                         );
                                     }
-
                                     if (isMounted) {
                                         setMessage(
                                             result.message +
                                             " Please scan the next QR code."
                                         );
-
                                         if (attendanceCallbackRef.current) {
                                             await attendanceCallbackRef.current();
                                         }
