@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "../cashierStyle.css";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+import { apiFetch } from "../auth/api.js";
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(path, {
     headers: {
       Accept: "application/json",
       ...(options.body ? { "Content-Type": "application/json" } : {}),
