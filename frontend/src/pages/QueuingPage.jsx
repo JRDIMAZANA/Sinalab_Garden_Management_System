@@ -1,4 +1,4 @@
-import "../queueStyle.css"; // Make sure this matches your CSS file name
+import "../queueStyle.css";
 import QueuingContainer from '../components/QueuingContainer';
 import { useState, useEffect } from 'react';
 
@@ -11,14 +11,12 @@ const QueuingPage = () => {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [nextStatusText, setNextStatusText] = useState("");
 
-    // 1. Standalone fetch function
     const fetchOrders = async () => {
         try {
             const response = await fetch('http://localhost:3000/orderqueue/all');
             if (!response.ok) throw new Error(response.status);
             const result = await response.json(); 
             
-            // Smart update: Only change state if the data is actually different
             setData(prevData => {
                 if (JSON.stringify(prevData) === JSON.stringify(result)) {
                     return prevData; 
@@ -32,21 +30,17 @@ const QueuingPage = () => {
         }
     };
 
-    // 2. Set up the live polling interval
     useEffect(() => {
-        fetchOrders(); // Fetch immediately on load
+        fetchOrders();
 
         const intervalId = setInterval(() => {
-            fetchOrders(); // Fetch every 3 seconds
+            fetchOrders();
         }, 3000); 
 
-        // Cleanup function: stop fetching if user leaves the page
         return () => clearInterval(intervalId);
     }, []);
 
-    // 3. Handle Update click (Open Modal)
     const handleUpdateClick = (order) => {
-        // Force string, lowercase, and trim to prevent matching errors
         const currentStatus = String(order.status || "").toLowerCase().trim();
         
         const statusMap = {
@@ -56,7 +50,6 @@ const QueuingPage = () => {
             "completed": "completed"
         };
 
-        // Determine next status, fallback to 'preparing' if status is missing
         const nextStatus = statusMap[currentStatus] || "preparing";
 
         setSelectedOrder(order);
@@ -64,7 +57,6 @@ const QueuingPage = () => {
         setModalOpen(true);
     };
 
-    // 4. Confirm Update (Send to Backend)
     const confirmUpdate = async () => {
         if (!selectedOrder) return;
 
@@ -77,7 +69,6 @@ const QueuingPage = () => {
 
             if (!response.ok) throw new Error("Failed to update");
 
-            // Re-fetch data immediately to sync the UI
             await fetchOrders();
             
         } catch (e) {
@@ -95,7 +86,7 @@ const QueuingPage = () => {
         <>
             <QueuingContainer data={data} onUpdateClick={handleUpdateClick} />
 
-            {/* Custom Confirmation Modal */}
+            {}
             {modalOpen && selectedOrder && (
                 <div className="modal-overlay">
                     <div className="modal-content">
