@@ -14,8 +14,25 @@ const QueuingPage = () => {
         try {
             const response = await fetch('http://localhost:3000/orderqueue/all');
             if (!response.ok) throw new Error(response.status);
-            const result = await response.json(); 
+            let result = await response.json(); 
             
+            const statusWeight = {
+                "pending": 1,
+                "preparing": 2,
+                "to serve": 3,
+                "completed": 4
+            };
+
+            result.sort((a, b) => {
+                const weightA = statusWeight[String(a.status).toLowerCase()] || 5;
+                const weightB = statusWeight[String(b.status).toLowerCase()] || 5;
+                
+                if (weightA === weightB) {
+                    return a.orderId - b.orderId; 
+                }
+                return weightA - weightB;
+            });
+
             setData(prevData => {
                 if (JSON.stringify(prevData) === JSON.stringify(result)) return prevData;
                 return result; 
