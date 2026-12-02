@@ -2,19 +2,31 @@
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
-const QRScannerContainer = ({ onBack }) => {
+const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
+
     const [message, setMessage] = useState("Preparing camera...");
+
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
 
+    // Keep the latest callback without restarting the camera.
+    const attendanceCallbackRef = useRef(onAttendanceUpdated);
+
     useEffect(() => {
+        attendanceCallbackRef.current = onAttendanceUpdated;
+    }, [onAttendanceUpdated]);
+
+    useEffect(() => {
+
         let stream;
         let animationFrame;
         let isMounted = true;
         let isProcessing = false;
         let lastScanTime = 0;
+        let lastScannedCode = null;
 
         const startScanner = async () => {
+
             try {
                 setMessage("Opening webcam...");
 
@@ -33,6 +45,8 @@ const QRScannerContainer = ({ onBack }) => {
                 video.srcObject = stream;
                 await video.play();
 
+                if (!isMounted) return;
+
                 setMessage("Camera active. Looking for QR codes...");
 
                 const canvas = canvasRef.current;
@@ -41,6 +55,7 @@ const QRScannerContainer = ({ onBack }) => {
                 });
 
                 const scanFrame = async (timestamp) => {
+
                     if (!isMounted) return;
 
                     if (
@@ -49,6 +64,7 @@ const QRScannerContainer = ({ onBack }) => {
                         video.videoWidth > 0 &&
                         timestamp - lastScanTime >= 150
                     ) {
+
                         lastScanTime = timestamp;
 
                         canvas.width = video.videoWidth;
@@ -79,55 +95,68 @@ const QRScannerContainer = ({ onBack }) => {
                         );
 
                         if (code && code.data) {
-                            isProcessing = true;
 
-                            setMessage(
-                                "QR detected! Employee ID: " + code.data
-                            );
+                            if (code.data !== lastScannedCode) {
 
-                            try {
-                                const response = await fetch(
-                                    "http://127.0.0.1:3000/employee/scan",
-                                    {
-                                        method: "POST",
-                                        headers: {
-                                            "Content-Type": "application/json"
-                                        },
-                                        body: JSON.stringify({
-                                            Employee_ID: code.data
-                                        })
-                                    }
+                                isProcessing = true;
+                                lastScannedCode = code.data;
+
+                                setMessage(
+                                    "QR detected! Employee ID: " + code.data
                                 );
 
-                                const result = await response.json();
+                                try {
 
-                                if (!response.ok) {
-                                    throw new Error(
-                                        result.error || "Attendance failed"
+                                    const response = await fetch(
+                                        "http://127.0.0.1:3000/employee/scan",
+                                        {
+                                            method: "POST",
+                                            headers: {
+                                                "Content-Type": "application/json"
+                                            },
+                                            body: JSON.stringify({
+                                                Employee_ID: code.data
+                                            })
+                                        }
                                     );
-                                }
 
-                                if (isMounted) {
-                                    setMessage(result.message);
-                                }
+                                    const result = await response.json();
+                                    if (!response.ok) {
+                                        throw new Error(
+                                            result.error || "Attendance failed"
+                                        );
+                                    }
 
-                            } catch (error) {
-                                if (isMounted) {
-                                    setMessage(
-                                        "Attendance Error: " + error.message
-                                    );
+                                    if (isMounted) {
+                                        setMessage(
+                                            result.message +
+                                            " Please scan the next QR code."
+                                        );
+
+                                        if (attendanceCallbackRef.current) {
+                                            await attendanceCallbackRef.current();
+                                        }
+                                    }
+                                } catch (error) {
+                                    if (isMounted) {
+                                        setMessage(
+                                            "Attendance Error: " + error.message
+                                        );
+                                    }
+                                    console.error(error);
+                                } finally {
+                                    isProcessing = false;
                                 }
                             }
-
-                            return;
+                        } else {
+                            lastScannedCode = null;
                         }
                     }
-
-                    animationFrame = requestAnimationFrame(scanFrame);
+                    if (isMounted) {
+                        animationFrame = requestAnimationFrame(scanFrame);
+                    }
                 };
-
                 animationFrame = requestAnimationFrame(scanFrame);
-
             } catch (error) {
                 if (isMounted) {
                     setMessage("Camera Error: " + error.message);
@@ -137,22 +166,18 @@ const QRScannerContainer = ({ onBack }) => {
         };
 
         startScanner();
-
         return () => {
             isMounted = false;
-
             cancelAnimationFrame(animationFrame);
-
             if (stream) {
                 stream.getTracks().forEach(track => track.stop());
             }
         };
     }, []);
-
+    
     return (
         <div style={{ textAlign: "center" }}>
             <h1 className="h1">QR Scanner</h1>
-
             <video
                 ref={videoRef}
                 autoPlay
@@ -169,15 +194,10 @@ const QRScannerContainer = ({ onBack }) => {
             />
 
             <canvas
-                ref={canvasRef}
-                style={{ display: "none" }}
-            />
-
+                ref={canvasRef} 
+                style={{ display: "none" }}/>
             <p className="p">{message}</p>
-
-            <button className="button" onClick={onBack}>
-                Return to Attendance Page
-            </button>
+            <button className="button" onClick={onBack}> Return to Attendance Page </button>
         </div>
     );
 };

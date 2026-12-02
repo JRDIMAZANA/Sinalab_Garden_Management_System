@@ -10,7 +10,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
 
   const [selectedEmployees, setSelectedEmployees] = useState([]);
 
-
   useEffect(() => {
     const timer = setInterval(() => {
       setTime(new Date());
@@ -18,7 +17,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
 
     return () => clearInterval(timer);
   }, []);
-
 
   const employeesList = [
     ...new Map(
@@ -29,7 +27,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
     ).values()
   ];
 
-
   const toggleEmployee = (id) => {
     setSelectedEmployees((previous) =>
       previous.includes(String(id))
@@ -37,7 +34,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
         : [...previous, String(id)]
     );
   };
-
 
   const filteredData = data.filter((employees) => {
 
@@ -54,14 +50,14 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
     return matchesStartDate && matchesEndDate && matchesEmployee;
   })
   .sort((a, b) => {
-
     const dateA = new Date(`${a.Date}T${a.TimeIn}`);
     const dateB = new Date(`${b.Date}T${b.TimeIn}`);
-
     return dateB - dateA;
   });
-
-
+  const groupedData = Object.groupBy(
+    filteredData,
+    (employee) => employee.Date
+  );
   const clearFilters = () => {
     setStartDate("");
     setEndDate("");
@@ -71,8 +67,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
   return (
     <>
       <h1 className="h1">Attendance System Tab</h1>
-
-
       <div id="FilterContainer">
         <div className="Selector">
           <label>Start Date</label>
@@ -83,7 +77,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
             onChange={(e) => setStartDate(e.target.value)}
           />
         </div>
-
         <div className="Selector">
           <label>End Date</label>
           <input
@@ -94,8 +87,6 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
             onChange={(e) => setEndDate(e.target.value)}
           />
         </div>
-
-
         <div className="Selector">
           <label>Select Employees</label>
           <details className="EmployeeDropdown">
@@ -104,12 +95,12 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
                 ? "All Employees"
                 : `${selectedEmployees.length} Employee(s) Selected`}
             </summary>
-
             <div className="EmployeeDropdownList">
               {employeesList.map((employee) => (
                 <label
                   key={employee.Employee_ID}
-                  className="EmployeeOption">
+                  className="EmployeeOption"
+                >
                   <input
                     type="checkbox"
                     checked={selectedEmployees.includes(
@@ -117,65 +108,78 @@ const MainContainer = ({ data, onQrRegistration, onQrScan }) => {
                     )}
                     onChange={() => toggleEmployee(employee.Employee_ID)}
                   />
-                  
                   {employee.Employee_Name}
                 </label>
               ))}
-
               {employeesList.length === 0 && (
-              <p>No employees available.</p>
+                <p>No employees available.</p>
               )}
             </div>
           </details>
         </div>
-          <div className="Selector Clock">
-            <label>Current Time</label>
-            <h3>{time.toLocaleTimeString()}</h3>
-          </div>
+        <div className="Selector Clock">
+          <label>Current Time</label>
+          <h3>{time.toLocaleTimeString()}</h3>
         </div>
+      </div>
+      <div className="button_container">
+        <button className="button" onClick={clearFilters}>
+          Clear Filters
+        </button>
+      </div>
 
-
-        <div className="button_container">
-          <button className="button" onClick={clearFilters}> Clear Filters </button>
-        </div>
-
-
-      <table className="table" id="MainTable">
-        <thead>
-          <tr>
-            <th className="th">Employee_ID</th>
-            <th className="th">Employee_Name</th>
-            <th className="th">TimeIn</th>
-            <th className="th">Date</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {filteredData.length > 0 ? (
-            filteredData.map((employees, index) => (
-              <tr
-                key={`${employees.Employee_ID}-${employees.Date}-${employees.TimeIn}-${index}`}
+      <div className="AttendanceTables">
+        {Object.entries(groupedData).length > 0 ? (
+          Object.entries(groupedData)
+            .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
+            .map(([date, employees]) => (
+              <div
+                className="DateTableContainer"
+                key={date}
               >
-                <td className="td">{employees.Employee_ID}</td>
-                <td className="td">{employees.Employee_Name}</td>
-                <td className="td">{employees.TimeIn}</td>
-                <td className="td">{employees.Date}</td>
-              </tr>
+                <h2 className="DateHeading">
+                  {new Date(date + "T00:00:00").toLocaleDateString(
+                    "en-US",
+                    {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric"
+                    }
+                  )}
+                </h2>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th className="th">Employee_ID</th>
+                      <th className="th">Employee_Name</th>
+                      <th className="th">TimeIn</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {employees.map((employee, index) => (
+                      <tr
+                        key={`${employee.Employee_ID}-${employee.TimeIn}-${index}`} >
+                        <td className="td"> {employee.Employee_ID}
+                        </td>
+                        <td className="td">{employee.Employee_Name}
+                        </td>
+                        <td className="td"> {employee.TimeIn}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ))
-          ) : (
-            <tr>
-              <td className="td" colSpan="4">
-                No employee records available.
-              </td>
-            </tr>
-          )}
-        </tbody>
+        ) : (
+          <p>No employee records available.</p> )}
+      </div>
 
-      </table>
       <div className="button_container">
         <button className="button" onClick={onQrScan}> QR Scan </button>
         <button className="button" onClick={onQrRegistration}> QR Registration </button>
       </div>
+
     </>
   );
 };
