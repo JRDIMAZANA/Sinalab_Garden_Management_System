@@ -1,6 +1,6 @@
-
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
+import { apiFetch } from "../auth/api.js";
 
 const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
 
@@ -89,8 +89,8 @@ const QRScannerContainer = ({ onBack, onAttendanceUpdated }) => {
                                     "QR detected! Employee ID: " + code.data
                                 );
                                 try {
-                                    const response = await fetch(
-                                        "http://127.0.0.1:3000/employee/scan",
+                                    const response = await apiFetch(
+                                        "/employee/scan",
                                         {
                                             method: "POST",
                                             headers: {

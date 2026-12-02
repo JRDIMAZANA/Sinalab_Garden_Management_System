@@ -4,6 +4,7 @@ import MainContainer from "../components/MainContainer";
 import QRRegistrationContainer from "../components/QRRegistrationContainer";
 import QRScannerContainer from '../components/QRScannerContainer';
 import '../styleAttendance.css';
+import { apiFetch } from "../auth/api.js";
 
 const Main = () => {
 
@@ -12,7 +13,7 @@ const Main = () => {
 
     const getData = async () => {
         try {
-            const response = await fetch("http://127.0.0.1:3000/employee/all");
+            const response = await apiFetch("/employee/all");
             if (!response.ok) {
                 throw new Error("Failed to fetch attendance records");
             }
@@ -25,7 +26,7 @@ const Main = () => {
 
     useEffect(() => {
         let cancelled = false;
-        fetch("http://127.0.0.1:3000/employee/all")
+        apiFetch("/employee/all")
             .then(response => {
                 if (!response.ok) {
                     throw new Error("Failed to fetch attendance records");
