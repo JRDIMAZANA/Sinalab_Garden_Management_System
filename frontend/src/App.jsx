@@ -10,7 +10,6 @@ function App() {
       <Routes>
         <Route path="/cashier" element={<OrderingSystem />} />
         <Route path="/queue" element={<QueuingPage />} />
-        <Route path="/display" element={<CustomerDisplayPage />} />
         <Route path="/attendance" element={<Attendance />} />
       </Routes>
     </BrowserRouter>

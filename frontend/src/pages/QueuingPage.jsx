@@ -1,9 +1,8 @@
 import "../queueStyle.css"; 
-import QueuingContainer from '../components/QueuingContainer';
 import { useState, useEffect } from 'react';
 
 const QueuingPage = () => {
-    const [data, setData] = useState([]);
+    const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     
     const [modalOpen, setModalOpen] = useState(false);
@@ -26,14 +25,11 @@ const QueuingPage = () => {
             result.sort((a, b) => {
                 const weightA = statusWeight[String(a.status).toLowerCase()] || 5;
                 const weightB = statusWeight[String(b.status).toLowerCase()] || 5;
-                
-                if (weightA === weightB) {
-                    return a.orderId - b.orderId; 
-                }
+                if (weightA === weightB) return a.orderId - b.orderId; 
                 return weightA - weightB;
             });
 
-            setData(prevData => {
+            setOrders(prevData => {
                 if (JSON.stringify(prevData) === JSON.stringify(result)) return prevData;
                 return result; 
             });
@@ -50,6 +46,7 @@ const QueuingPage = () => {
         return () => clearInterval(intervalId);
     }, []);
 
+    // Staff Update Logic
     const handleUpdateClick = (order) => {
         const currentStatus = String(order.status || "").toLowerCase().trim();
         const statusMap = {
@@ -89,10 +86,103 @@ const QueuingPage = () => {
 
     if (loading) return <h1 style={{ padding: '20px' }}>Loading orders...</h1>;
 
-    return (
-        <>
-            <QueuingContainer data={data} onUpdateClick={handleUpdateClick} />
+    const preparingOrders = orders.filter(order => order.status === 'preparing');
+    const readyOrders = orders.filter(order => order.status === 'to serve');
 
+    return (
+        <div className="master-page">
+            
+            {}
+            <header className="Header">
+                <h1>Orders</h1>
+            </header>
+
+            {}
+            <section className="staff-section">
+                <div id="OrderContainer">
+                    <article className="title">
+                        <h1>Active Orders</h1>
+                    </article>
+                    
+                    <article id="ActiveOrders">
+                        {orders.map((orderqueue) => {
+                            const statusClass = `card-${String(orderqueue.status || 'pending').toLowerCase().replace(/\s+/g, '-')}`;
+                            const timePlaced = orderqueue.placedAt 
+                                ? new Date(orderqueue.placedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                : "Unknown";
+                            const isCompleted = String(orderqueue.status).toLowerCase().trim() === 'completed';
+
+                            return (
+                                <div className={`ready-list ${statusClass}`} key={orderqueue.orderId}>
+                                    <h1>Order No: {orderqueue.orderNum}</h1>
+                                    <p>Table No: {orderqueue.tableNum}</p>
+                                    <p>{orderqueue.orderList}</p>
+                                    <p style={{ marginTop: '10px', fontSize: '1.1rem' }}>
+                                        <strong>Status: </strong>
+                                        <strong style={{ textTransform: 'capitalize' }}>{orderqueue.status}</strong>
+                                    </p>
+                                    <p style={{ fontSize: '0.85rem', color: '#666', marginTop: '10px' }}>
+                                        Placed at: {timePlaced}
+                                    </p>
+                                    
+                                    <button onClick={() => handleUpdateClick(orderqueue)} disabled={isCompleted}>
+                                        {isCompleted ? "Completed" : "Update"}
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </article>
+                </div>
+            </section>
+
+            {}
+            <section className="customer-section">
+                <div className="customer-header">
+                    <h1>Customer Order Status</h1>
+                </div>
+
+                <div className="display-split">
+                    {}
+                    <div className="display-half">
+                        <div className="display-column-header preparing-header">
+                            <h2>Preparing</h2>
+                        </div>
+                        <div className="display-grid">
+                            {preparingOrders.length === 0 ? (
+                                <p className="empty-message">No orders currently preparing</p>
+                            ) : (
+                                preparingOrders.map(order => (
+                                    <div key={order.orderId} className="customer-card card-preparing">
+                                        <h1>#{order.orderNum}</h1>
+                                        <p>Table: {order.tableNum}</p>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
+                    {}
+                    <div className="display-half">
+                        <div className="display-column-header ready-header">
+                            <h2>To Serve</h2>
+                        </div>
+                        <div className="display-grid">
+                            {readyOrders.length === 0 ? (
+                                <p className="empty-message">No orders ready yet</p>
+                            ) : (
+                                readyOrders.map(order => (
+                                    <div key={order.orderId} className="customer-card card-to-serve ready-glow">
+                                        <h1>#{order.orderNum}</h1>
+                                        <p>Table: {order.tableNum}</p>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {}
             {modalOpen && selectedOrder && (
                 <div className="modal-overlay">
                     <div className="modal-content">
@@ -117,7 +207,7 @@ const QueuingPage = () => {
                     </div>
                 </div>
             )}
-        </>
+        </div>
     );
 };
 
