@@ -30,6 +30,35 @@ function fetchMenu(search = "") {
   return request(`/cashier/all${query}`);
 }
 
+// Falls back to an empty list so the menu still works if categories fail.
+function fetchCategories() {
+  return request("/cashier/categories").catch(() => []);
+}
+
+// Groups products under their category. Categories keep the order the admin
+// created them in; a new category is simply the last section.
+function groupMenu(items, categories, searching) {
+  const sections = categories.map((category) => ({
+    name: category.name,
+    items: items.filter((item) => item.category === category.name),
+  }));
+
+  const known = new Set(categories.map((category) => category.name));
+  items.forEach((item) => {
+    const name = item.category || "Other";
+    if (known.has(item.category)) return;
+    let section = sections.find((entry) => entry.name === name);
+    if (!section) {
+      section = { name, items: [] };
+      sections.push(section);
+    }
+    section.items.push(item);
+  });
+
+  // While searching, only show sections that have a match.
+  return searching ? sections.filter((entry) => entry.items.length) : sections;
+}
+
 function fetchCart() {
   return request("/cashier/cart");
 }
@@ -97,6 +126,7 @@ function toMenuItems(data) {
   return rows.map((item) => ({
     product_id: item.product_id,
     product: item.product,
+    category: item.category,
     price: item.price,
     image: item.image,
   }));
@@ -140,6 +170,7 @@ function toCart(data) {
 
 function OrderingSystem() {
   const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState(EMPTY_CART);
   const [cartLoading, setCartLoading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -178,9 +209,13 @@ function OrderingSystem() {
     setLoading(true);
     setError("");
     try {
-      const data = await fetchMenu(search);
+      const [data, categoryRows] = await Promise.all([
+        fetchMenu(search),
+        fetchCategories(),
+      ]);
       if (requestId !== menuRequest.current) return;
       setItems(toMenuItems(data));
+      setCategories(Array.isArray(categoryRows) ? categoryRows : []);
       setAppliedSearch(search);
     } catch (err) {
       if (requestId === menuRequest.current)
@@ -208,10 +243,13 @@ function OrderingSystem() {
   useEffect(() => {
     let active = true;
 
-    fetchMenu()
-      .then((data) => {
+    Promise.all([fetchMenu(), fetchCategories()])
+      .then(([data, categoryRows]) => {
         // ignore this result if the person already searched
-        if (active && menuRequest.current === 0) setItems(toMenuItems(data));
+        if (active && menuRequest.current === 0) {
+          setItems(toMenuItems(data));
+          setCategories(Array.isArray(categoryRows) ? categoryRows : []);
+        }
       })
       .catch((err) => {
         if (active && menuRequest.current === 0)
@@ -322,6 +360,28 @@ function OrderingSystem() {
     }
   }, []);
 
+  // While the history is open, quietly refresh it so an order disappears from
+  // the "Active" list as soon as the kitchen starts preparing it.
+  useEffect(() => {
+    if (!isHistoryOpen) return undefined;
+    let active = true;
+
+    const timer = setInterval(async () => {
+      if (voidBusy || followUpBusy) return;
+      try {
+        const data = await fetchOrders(historyFilter);
+        if (active) setOrders(Array.isArray(data) ? data : data.orders || []);
+      } catch {
+        // keep showing the current list if a refresh fails
+      }
+    }, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [isHistoryOpen, historyFilter, voidBusy, followUpBusy]);
+
   function resetVoid() {
     setVoidTarget(null);
     setVoidReason("");
@@ -380,7 +440,7 @@ function OrderingSystem() {
           ? prev.filter((order) => order.order_id !== orderId)
           : prev.map((order) =>
               order.order_id === orderId
-                ? { ...order, status: voided.status }
+                ? { ...order, status: voided.status, stage: voided.status }
                 : order,
             ),
       );
@@ -436,6 +496,8 @@ function OrderingSystem() {
     // Clearing the box (including the browser's × button) shows every meal again
     if (value === "" && appliedSearch !== "") loadMenu("");
   }
+
+  const menuSections = groupMenu(items, categories, Boolean(appliedSearch));
 
   const quantities = Object.fromEntries(
     cart.items.map((item) => [item.product_id, Number(item.quantity)]),
@@ -713,10 +775,12 @@ function OrderingSystem() {
                         <p className="cart-row-name">#{order.order_number}</p>
                         <span
                           className={`history-badge history-badge--${String(
-                            order.status,
-                          ).toLowerCase()}`}
+                            order.stage || order.status,
+                          )
+                            .toLowerCase()
+                            .replace(/\s+/g, "-")}`}
                         >
-                          {order.status}
+                          {order.stage || order.status}
                         </span>
                       </div>
                       <p className="cart-row-price">
@@ -728,7 +792,7 @@ function OrderingSystem() {
                         Total {peso(order.total)}
                       </p>
 
-                      {order.status === "QUEUED" &&
+                      {(order.stage || order.status) === "QUEUED" &&
                         voidTarget !== order.order_id &&
                         followUpTarget !== order.order_id && (
                           <div className="history-order-actions">
@@ -870,7 +934,6 @@ function OrderingSystem() {
       </nav>
 
       <section id="category">
-        <h1>Meals</h1>
         {loading && <p className="menu-status">Loading menu...</p>}
         {error && <p className="menu-status menu-status--error">{error}</p>}
         {cartError && !isOpen && (
@@ -879,45 +942,58 @@ function OrderingSystem() {
         {checkoutSuccess && !isOpen && (
           <p className="menu-status menu-status--success">{checkoutSuccess}</p>
         )}
-        {!loading && !error && (
-          <div className="menu-items">
-            {items.length === 0 && (
-              <p className="menu-status">
-                {appliedSearch
-                  ? `No meals match "${appliedSearch}". Try a different word.`
-                  : "No menu items available."}
-              </p>
-            )}
-
-            {items.map((item) => {
-              const quantity = quantities[item.product_id] || 0;
-              return (
-                <article
-                  key={item.product_id}
-                  className={quantity > 0 ? "card card--added" : "card"}
-                >
-                  <a
-                    href="#category"
-                    className="tappable-card"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      handleAddToCart(item.product_id);
-                    }}
-                  >
-                    <span className="card-body">
-                      <img src={imageUrl(item.image)} alt={item.product} />
-                      <h3>{item.product}</h3>
-                      <p className="card-price">{peso(item.price)}</p>
-                      <p className="card-hint">
-                        {quantity > 0 ? `In cart: ${quantity}` : "Tap to add"}
-                      </p>
-                    </span>
-                  </a>
-                </article>
-              );
-            })}
-          </div>
+        {!loading && !error && items.length === 0 && appliedSearch && (
+          <p className="menu-status">
+            {`No meals match "${appliedSearch}". Try a different word.`}
+          </p>
         )}
+        {!loading && !error && menuSections.length === 0 && !appliedSearch && (
+          <p className="menu-status">No menu items available.</p>
+        )}
+        {!loading &&
+          !error &&
+          menuSections.map((section) => (
+            <section className="menu-category" key={section.name}>
+              <h2>{section.name}</h2>
+              <div className="menu-items">
+                {section.items.length === 0 && (
+                  <p className="menu-status">
+                    No products in this category yet.
+                  </p>
+                )}
+
+                {section.items.map((item) => {
+                  const quantity = quantities[item.product_id] || 0;
+                  return (
+                    <article
+                      key={item.product_id}
+                      className={quantity > 0 ? "card card--added" : "card"}
+                    >
+                      <a
+                        href="#category"
+                        className="tappable-card"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          handleAddToCart(item.product_id);
+                        }}
+                      >
+                        <span className="card-body">
+                          <img src={imageUrl(item.image)} alt={item.product} />
+                          <h3>{item.product}</h3>
+                          <p className="card-price">{peso(item.price)}</p>
+                          <p className="card-hint">
+                            {quantity > 0
+                              ? `In cart: ${quantity}`
+                              : "Tap to add"}
+                          </p>
+                        </span>
+                      </a>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
       </section>
     </>
   );
