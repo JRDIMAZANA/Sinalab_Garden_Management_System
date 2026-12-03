@@ -16,7 +16,8 @@ export const doesUserExist = async (email) => {
 
 export const createAccount = async (user) => {
   const name = String(user.name || "").trim();
-  const email = String(user.email || "").trim().toLowerCase();
+  // Saved exactly as typed: the login must match it letter for letter.
+  const email = String(user.email || "").trim();
   const password = String(user.password || "");
   const system = String(user.system || "").trim().toLowerCase();
 
@@ -33,8 +34,8 @@ export const createAccount = async (user) => {
     throw new ValidationError(400, "Password must contain at least 8 characters.");
   }
 
-  const existing = await doesUserExist(email);
-  if (existing.result) {
+  const duplicate = await userModel.findUserByEmailIgnoreCase(email);
+  if (duplicate.length > 0) {
     throw new ValidationError(409, "An account with this email already exists.");
   }
 
@@ -46,7 +47,8 @@ export const createAccount = async (user) => {
 export const listAccounts = async () => userModel.listUsers();
 
 export const login = async ({ email: emailInput, password }) => {
-  const email = String(emailInput || "").trim().toLowerCase();
+  // No lowercasing: the email must match the saved one exactly, like the password.
+  const email = String(emailInput || "").trim();
   if (!email || !password) {
     throw new ValidationError(400, "Email and password are required.");
   }
