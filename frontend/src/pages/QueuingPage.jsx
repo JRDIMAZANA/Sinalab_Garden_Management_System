@@ -42,9 +42,16 @@ const QueuingPage = () => {
     };
 
     useEffect(() => {
-        fetchOrders(); 
+        const timeoutId = setTimeout(() => {
+            fetchOrders();
+        }, 0);
+
         const intervalId = setInterval(fetchOrders, 3000); 
-        return () => clearInterval(intervalId);
+        
+        return () => {
+            clearTimeout(timeoutId);
+            clearInterval(intervalId);
+        };
     }, []);
 
     // Staff Update Logic
